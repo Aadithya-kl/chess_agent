@@ -6,6 +6,8 @@ import { GameLoader, type LoadMode } from '@/components/game-loader'
 import { MovesPanel } from '@/components/moves-panel'
 import { useGame } from '@/lib/game/store'
 import { runReview } from '@/lib/game/review-run'
+import { startWalkthrough } from '@/lib/coach/walkthrough'
+import { Walkthrough } from '@/components/walkthrough'
 
 export default function Home() {
   const [mode, setMode] = useState<LoadMode>('upload')
@@ -14,6 +16,8 @@ export default function Home() {
   useEffect(() => {
     if (mode !== 'board' && reviewStatus === 'idle' && history.length >= 2) void runReview()
   }, [mode, reviewStatus, history, human])
+  // A finished review starts the walkthrough at move 1.
+  useEffect(() => { if (reviewStatus === 'done') startWalkthrough() }, [reviewStatus])
 
   return <main className="app">
     <header className="top">
@@ -27,6 +31,7 @@ export default function Home() {
         <Board editable={mode === 'board'} />
       </div>
       <div className="col col--side">
+        <Walkthrough onExplain={() => document.querySelector('.coach')?.scrollIntoView({ behavior: 'smooth' })} />
         <MovesPanel />
         <section className="card coach" aria-label="Coach"><h2>Coach</h2><CoachPanel /></section>
       </div>

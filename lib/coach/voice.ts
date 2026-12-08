@@ -115,6 +115,20 @@ export function say(text: string, options: { /** Speak even when the coach's voi
   return tail
 }
 
+/**
+ * Say a walkthrough comment with the browser's own voice: free and instant (the neural voice allows only a few
+ * requests a minute). Replaces whatever was being said. Resolves when it has been said, at once when muted.
+ */
+export function sayBrowser(text: string): Promise<void> {
+  if (typeof window === 'undefined' || !useVoice.getState().enabled) return Promise.resolve()
+  stopVoice()
+  const mine = generation
+  useVoice.setState({ speaking: true })
+  return (async () => {
+    for (const part of chunkText(speakable(text), 180)) { if (mine !== generation) break; await speakInBrowser(part) }
+  })().finally(() => { if (mine === generation) useVoice.setState({ speaking: false }) })
+}
+
 /** Fetch the audio for something about to be said, so it starts without a pause. */
 export function prepare(text: string) {
   if (typeof window === 'undefined' || !useVoice.getState().enabled) return

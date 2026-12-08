@@ -6,6 +6,7 @@ const PATHS: Record<string, string> = {
   'skip-start': 'M7 6v12M17 6l-7 6 7 6',
   'skip-end': 'M17 6v12M7 6l7 6-7 6',
   play: 'M8 5l11 7-11 7z',
+  pause: 'M8 5v14M16 5v14',
   refresh: 'M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5',
   send: 'M4 12l16-8-6 16-3-7z',
   speaker: 'M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12',

@@ -3,7 +3,7 @@
 import { useGame } from '@/lib/game/store'
 import { runReview } from '@/lib/game/review-run'
 import { CLASS_INFO } from '@/lib/review/review'
-import { Icon } from './icons'
+import { setPlaying } from '@/lib/coach/walkthrough'
 
 export function MovesPanel() {
   const game = useGame()
@@ -18,20 +18,13 @@ export function MovesPanel() {
     if (white || !rows.length) rows.push({ number, plies: white ? [ply, null] : [null, ply] })
     else rows[rows.length - 1].plies[1] = ply
   }
-  const go = (ply: number | null) => game.setViewPly(ply)
+  const go = (ply: number | null) => { setPlaying(false); game.setViewPly(ply) }
 
   return <section className="card moves" aria-label="Moves and review">
     <header className="moves-head">
       <h2>{game.title}</h2>
       <span className="muted">You: {game.human === 'w' ? 'White' : 'Black'}{game.result ? ` · ${game.result}` : ''}</span>
     </header>
-    <nav className="steps" aria-label="Step through the game">
-      <button type="button" onClick={() => go(0)} disabled={!total || current === 0} aria-label="Start position"><Icon name="skip-start" /></button>
-      <button type="button" onClick={() => go(current - 1)} disabled={!total || current === 0} aria-label="Previous move"><Icon name="chevron-left" /></button>
-      <span className="muted">{total ? `${current} / ${total}` : 'No moves yet'}</span>
-      <button type="button" onClick={() => go(current + 1)} disabled={game.viewPly === null} aria-label="Next move"><Icon name="chevron-right" /></button>
-      <button type="button" onClick={() => go(null)} disabled={game.viewPly === null} aria-label="Last position"><Icon name="skip-end" /></button>
-    </nav>
     <ol className="move-list">
       {rows.map(row => <li key={row.number}>
         <span className="move-no">{row.number}.</span>
@@ -50,6 +43,7 @@ export function MovesPanel() {
         : <button type="button" className="btn btn--primary" onClick={() => void runReview()} disabled={total < 2}>{review.status === 'error' ? 'Retry review' : 'Review'}</button>}
       {total < 2 && <p className="muted">Load a game or play a few moves first.</p>}
     </div>}
+    {graded && <EvalGraph />}
     {graded && <div className="review">
       <div className="accuracy">
         {(['w', 'b'] as const).map(side => <div key={side} className={side === game.human ? 'acc acc--you' : 'acc'}>
@@ -62,4 +56,31 @@ export function MovesPanel() {
       <p className="legend muted"><span className="tone-blunder">?? blunder</span> <span className="tone-mistake">? mistake</span> <span className="tone-inaccuracy">?! inaccuracy</span> <span className="tone-great">! great</span>. Hover a move for its grade.</p>
     </div>}
   </section>
+}
+
+/** Your winning chance over the game, with the key moments marked: click anywhere to go to that move. */
+function EvalGraph() {
+  const game = useGame()
+  const review = game.review.review
+  if (!review) return null
+  const n = review.graph.length - 1, W = 300, H = 64
+  const mine = (v: number) => (game.human === 'w' ? v : 100 - v)
+  const x = (ply: number) => (n ? (ply / n) * W : 0), y = (v: number) => H - (mine(v) / 100) * H
+  const points = review.graph.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')
+  const at = game.viewPly ?? n
+  const go = (ply: number) => { setPlaying(false); game.setViewPly(ply >= n ? null : ply) }
+  return <div className="graph">
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Your winning chance, move by move"
+      onClick={e => { const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect(); go(Math.round(((e.clientX - r.left) / r.width) * n)) }}>
+      <line x1="0" y1={H / 2} x2={W} y2={H / 2} className="graph-mid" />
+      <polygon points={`0,${H} ${points} ${W},${H}`} className="graph-area" />
+      <polyline points={points} className="graph-line" />
+      {review.keyMoments.map(ply => <line key={ply} x1={x(ply)} y1="0" x2={x(ply)} y2={H} className={`graph-key tone-${review.moves[ply - 1].klass}`} />)}
+      <line x1={x(at)} y1="0" x2={x(at)} y2={H} className="graph-now" />
+    </svg>
+    <div className="graph-moments">
+      <span className="muted">Key moments:</span>
+      {review.keyMoments.length ? review.keyMoments.map(ply => { const m = review.moves[ply - 1]; return <button key={ply} type="button" className={`moment tone-${m.klass}`} onClick={() => go(ply)} title={`${m.color === game.human ? 'You' : 'Opponent'}: ${m.klass}`}>{Math.ceil(ply / 2)}{m.color === 'w' ? '.' : '...'} {m.san}</button> }) : <span className="muted">none</span>}
+    </div>
+  </div>
 }

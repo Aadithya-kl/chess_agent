@@ -165,3 +165,54 @@ textarea { width: 100%; resize: vertical; font-family: ui-monospace, Consolas, m
 .dropzone span { color: var(--muted); font-size: .88rem; }
 .dropzone:hover, .dropzone--over { border-color: var(--accent); background: var(--panel); }
 .guess { margin: 10px 0 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+/* board with its evaluation bar, grade marks and the engine's arrow */
+.board-wrap { display: flex; gap: 14px; align-items: stretch; padding: 17px 17px 17px 4px; }
+.board-wrap .board { flex: 1; width: auto; margin: 0; }
+.evalbar { position: relative; width: 16px; background: #1b1b1b; border: 1px solid var(--line-3); display: flex; flex-direction: column; justify-content: flex-end; }
+.evalbar span { display: block; width: 100%; background: #fdfdfd; transition: height .4s ease; }
+.evalbar:has(.evalbar-black) { background: #fdfdfd; }
+.evalbar span.evalbar-black { background: #1b1b1b; }
+.evalbar:has(.evalbar-black) em { color: #fdfdfd; }
+.evalbar em { position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; font-style: normal; font-size: .58rem; font-weight: 700; color: #1b1b1b; }
+.badge { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 3px; border-radius: 9px; font: 700 .68rem/18px var(--font-ui); color: #fff; background: #555; box-shadow: 0 1px 2px rgba(0,0,0,.4); z-index: 1; }
+.badge--blunder { background: #c0392b; } .badge--mistake { background: #d35400; } .badge--inaccuracy { background: #b7950b; }
+.badge--great, .badge--brilliant { background: #138d75; } .badge--best { background: #2e7d60; } .badge--excellent, .badge--good { background: #4f7f6a; }
+.badge--book { background: #7a6a4f; } .badge--forced { background: #5d6d7e; }
+.arrow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+
+/* walkthrough */
+.walk { display: flex; flex-direction: column; gap: 10px; }
+.walk-head { display: flex; gap: 10px; align-items: center; }
+.walk-head > div { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.walk-name { font-family: var(--font-display); font-weight: 400; font-size: 1.15rem; letter-spacing: .08em; text-transform: uppercase; color: var(--cream); }
+.walk-status { font-size: .82rem; }
+.walk-grade { font-size: .72rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; border: 1px solid currentColor; padding: 2px 8px; }
+.walk-bubble { position: relative; background: var(--inset); border: 1px solid var(--line-2); padding: 10px 12px; min-height: 96px; }
+.walk-bubble::before { content: ""; position: absolute; top: -7px; left: 18px; width: 12px; height: 12px; background: var(--inset); border-left: 1px solid var(--line-2); border-top: 1px solid var(--line-2); transform: rotate(45deg); }
+.walk-bubble p { margin: 0 0 6px; }
+.walk-line { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+.walk-line .muted { font-size: .82rem; }
+.walk-text--coach { border-left: 2px solid var(--gold); padding-left: 8px; }
+.walk-debrief { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; }
+.walk-label { font-size: .7rem; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: var(--gold); }
+.walk-controls { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.walk-controls > button:not(.text-action) { background: transparent; border: 1px solid var(--line-2); color: var(--ink); padding: 6px 9px; cursor: pointer; display: inline-flex; }
+.walk-controls > button:disabled { opacity: .35; cursor: default; }
+.walk-controls .walk-play { background: var(--cream); color: var(--teal-ink); border-color: var(--cream); padding: 6px 14px; }
+.walk-count { margin: 0 6px; font-size: .85rem; }
+.walk-controls .text-action { margin-left: auto; }
+.walk-note { font-size: .78rem; margin: 0; }
+
+/* evaluation graph */
+.graph { margin-top: 10px; }
+.graph svg { width: 100%; height: 64px; display: block; background: #1b1b1b; border: 1px solid var(--line-2); cursor: pointer; }
+.graph-area { fill: #f4f1e8; }
+.graph-line { fill: none; stroke: var(--gold); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.graph-mid { stroke: rgba(128,128,128,.6); stroke-width: 1; vector-effect: non-scaling-stroke; stroke-dasharray: 3 3; }
+.graph-now { stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.graph-key { stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: .9; stroke: currentColor; }
+.graph-moments { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; font-size: .82rem; }
+.moment { background: var(--inset); border: 1px solid var(--line-2); padding: 2px 8px; cursor: pointer; font-weight: 700; }
+.walk-lesson span { margin-right: 6px; color: var(--muted); }
+.walk-lesson span.played { color: var(--cream); font-weight: 700; }

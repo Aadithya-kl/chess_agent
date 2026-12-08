@@ -3,7 +3,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Move } from 'chess.js'
 import { useGame } from '@/lib/game/store'
 import { runReview } from '@/lib/game/review-run'
-import { askCoach, checkCoach, coachGameKey, openCoach, resetCoach, useCoach } from '@/lib/coach/agent'
+import { askCoach, checkCoach, coachGameKey, resetCoach, useCoach } from '@/lib/coach/agent'
 import { numberedLine, showDemo, stepDemo, stopDemo, useDemo } from '@/lib/coach/demo'
 import { say, stopVoice, useVoice } from '@/lib/coach/voice'
 import { formLine, useMemory } from '@/lib/coach/memory'
@@ -17,7 +17,7 @@ const MOVE_REF = /(\d{1,3})\s?(\.{3}|…|\.|(?=\s))\s?((?:[KQRBN][a-h]?[1-8]?x?[
 const bare = (san: string) => san.replace(/[+#!?]/g, '')
 
 /** The coach's text with every move it names from this game ("12. Nf3", "12... Nf6") turned into a link to the board. */
-function CoachText({ text, history }: { text: string; history: Move[] }) {
+export function CoachText({ text, history }: { text: string; history: Move[] }) {
   const line = (value: string, key: number) => {
     const parts: ReactNode[] = []
     let last = 0
@@ -56,8 +56,7 @@ export function CoachPanel() {
   const whiteFirst = game.startFen.split(' ')[1] !== 'b'
   const thinking = sameGame && coach.status === 'thinking'
   useEffect(() => { void checkCoach() }, [])
-  // The coach speaks first on a freshly reviewed game.
-  useEffect(() => { if (reviewed && coach.configured === true) void openCoach() }, [reviewed, coach.configured])
+  // The coach's debrief comes at the end of the walkthrough (lib/coach/walkthrough.ts).
   useEffect(() => { feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: 'smooth' }) }, [messages.length, thinking, coach.activity, coach.error, demo])
 
   if (!reviewed) {
