@@ -17,6 +17,7 @@ export default function Home() {
 
   return <main className="app">
     <header className="top">
+      <p className="eyebrow">Agentic AI · grounded in Stockfish</p>
       <h1>Chess Coach Agent</h1>
       <p className="muted">An AI coach grounded in Stockfish. Load a game, review it, and ask why a move was a mistake.</p>
     </header>
