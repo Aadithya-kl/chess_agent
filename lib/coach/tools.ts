@@ -109,6 +109,14 @@ export async function runTool(game: ToolGame, host: ToolHost, name: string, rawA
     }
   }
   let position = resolvePosition(game, args)
+  // A lesson whose first move is one of Stockfish's but whose later steps went wrong (a skipped or illegal move) is not
+  // thrown away: it is played along the engine's line from that first move instead.
+  if ('error' in position && name === 'show_on_board' && Array.isArray(args.line) && args.line.length && host.analyzed) {
+    const base = resolvePosition(game, { ply: args.ply, when: args.when })
+    const first = plain(String(args.line[0]).replace(/^\d+\.(\.\.)?\s*/, ''))
+    const match = 'error' in base ? undefined : host.analyzed.get(base.fen)?.find(line => line[0] && plain(line[0]) === first)
+    if (match) { args = { ...args, line: match.slice(0, 4) }; says = undefined; position = resolvePosition(game, args) }
+  }
   if ('error' in position) return position.error
   // A lesson teaches the engine's moves, not the model's guess. The position it starts from must have been analysed in
   // this turn (if not, it is analysed now and the result handed back, so the introduction can be written from facts),

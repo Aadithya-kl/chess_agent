@@ -216,3 +216,22 @@ textarea { width: 100%; resize: vertical; font-family: ui-monospace, Consolas, m
 .moment { background: var(--inset); border: 1px solid var(--line-2); padding: 2px 8px; cursor: pointer; font-weight: 700; }
 .walk-lesson span { margin-right: 6px; color: var(--muted); }
 .walk-lesson span.played { color: var(--cream); font-weight: 700; }
+
+/* chat panel */
+.top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.ask-toggle { white-space: nowrap; }
+.app--chat { margin-right: 400px; }
+.chat { position: fixed; top: 0; right: 0; bottom: 0; width: 390px; z-index: 20; background: var(--bg-deep); border-left: 1px solid var(--line-2); box-shadow: -1px 0 0 3px var(--bg), -2px 0 0 4px var(--line); padding: 14px; display: none; flex-direction: column; gap: 10px; }
+.chat--open { display: flex; }
+.chat-head { display: flex; align-items: center; gap: 10px; }
+.chat-head h2 { margin: 0; flex: 1; }
+.chat .coach-panel { flex: 1; min-height: 0; }
+.chat .coach-feed { flex: 1; max-height: none; }
+.asking { margin: 0; font-size: .8rem; color: var(--muted); }
+.asking b { color: var(--gold); }
+.asked-at { display: block; background: none; border: 0; padding: 0; margin-bottom: 3px; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); cursor: pointer; text-decoration: underline dotted; }
+@media (max-width: 1100px) { .app--chat { margin-right: auto; } }
+@media (max-width: 1100px) {
+  /* On smaller screens the chat opens as a sheet over the page. */
+  .chat { top: auto; left: 0; width: auto; height: 72vh; border-left: 0; border-top: 1px solid var(--line-3); box-shadow: 0 -12px 30px rgba(0, 12, 12, .6); }
+}

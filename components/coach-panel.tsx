@@ -5,12 +5,14 @@ import { useGame } from '@/lib/game/store'
 import { runReview } from '@/lib/game/review-run'
 import { askCoach, checkCoach, coachGameKey, resetCoach, useCoach } from '@/lib/coach/agent'
 import { numberedLine, showDemo, stepDemo, stopDemo, useDemo } from '@/lib/coach/demo'
+import { holdWalk } from '@/lib/coach/walkthrough'
+import { moveLabel } from '@/lib/coach/context'
 import { say, stopVoice, useVoice } from '@/lib/coach/voice'
 import { formLine, useMemory } from '@/lib/coach/memory'
 import { LIMITS } from '@/lib/coach/protocol'
 import { Icon } from './icons'
 
-const viewReviewedMove = (ply: number) => useGame.getState().setViewPly(ply)
+const viewReviewedMove = (ply: number) => { stopDemo(); useGame.getState().setViewPly(ply) }
 
 // The dot is optional ("7 Nxg5"): a match only becomes a link when that move really was played at that number.
 const MOVE_REF = /(\d{1,3})\s?(\.{3}|…|\.|(?=\s))\s?((?:[KQRBN][a-h]?[1-8]?x?[a-h][1-8]|[a-h](?:x[a-h])?[1-8](?:=[QRBN])?|O-O(?:-O)?)[+#]?)/g
@@ -85,7 +87,14 @@ export function CoachPanel() {
     { label: 'Walk me through it', ask: 'Walk me through this game: the turning points, in order, and what decided it.' },
     { label: 'What should I train?', ask: 'Based on this game and my earlier ones, what is the one habit I should work on, and how?' },
   ].slice(0, 4)
-  const submit = (value: string) => { if (!value.trim() || thinking) return; setText(''); void askCoach(value) }
+  // What a question is about: the coach's line when one is on the board, else the move shown (or the start / the end).
+  const lineNow = demo ? numberedLine(demo, whiteFirst).slice(0, demoStep) : []
+  const about = demo
+    ? { ply: demo.basePly, label: lineNow.length ? `the coach's line, after ${lineNow.join(' ')}` : `the coach's line, before ${demo.title.replace(/^Instead of /, '')}` }
+    : game.viewPly === 0 ? { ply: 0, label: 'the starting position' }
+    : viewed ? { ply: viewed.ply, label: moveLabel(viewed) }
+    : { ply: null, label: 'the final position' }
+  const submit = (value: string) => { if (!value.trim() || thinking) return; setText(''); void askCoach(value, { about }) }
 
   return <div className="coach-panel">
     <div className="coach-feed" ref={feed} role="log" aria-live="polite" aria-label="Conversation with your coach">
@@ -95,14 +104,17 @@ export function CoachPanel() {
       </div>
       {messages.length === 0 && !thinking && <p className="coach-intro">Ask about any move of this game. Step to a move on the board and ask “why was this bad?”, or pick a question below. The coach checks its answers with Stockfish.</p>}
       {messages.map(({ m, index }) => m.role === 'user'
-        ? <div key={index} className="coach-msg coach-msg--you"><p>{m.content}</p></div>
+        ? <div key={index} className="coach-msg coach-msg--you">
+            {coach.asked[index] && <button type="button" className="asked-at" onClick={() => { const at = coach.asked[index]; stopDemo(); useGame.getState().setViewPly(at.ply) }} title="Show this position on the board">at {coach.asked[index].label}</button>}
+            <p>{m.content}</p>
+          </div>
         : <div key={index} className="coach-msg coach-msg--coach">
             <CoachText text={m.content ?? ''} history={game.history} />
             {(coach.demos[index] ?? []).map((d, n) => <button key={n} type="button" className="coach-show" onClick={() => showDemo(d)}><Icon name="play" size={12} /><span><b>{d.title}</b> {numberedLine(d, whiteFirst).slice(0, 4).join(' ')}{d.line.length > 4 ? ' …' : ''}</span></button>)}
             <button type="button" className="text-action" onClick={() => { stopVoice(); void say(m.content ?? '', { force: true }) }}>Read aloud</button>
           </div>)}
       {thinking && <div className="coach-msg coach-msg--coach coach-thinking" role="status"><i /><i /><i /><span>{coach.activity ?? 'Thinking'}…</span></div>}
-      {sameGame && coach.error && <p className="coach-error" role="alert">{coach.error}</p>}
+      {sameGame && coach.error && <p className="coach-error" role="alert">{/limit|busy|too many/i.test(coach.error) ? `The free allowance of the AI model is used up for the moment. ${coach.error}` : coach.error}</p>}
     </div>
     {demo && <div className="coach-demo-bar" role="status">
       <p><b>On the board · {demo.title}</b>{numberedLine(demo, whiteFirst).map((san, i) => <span key={i} className={i < demoStep ? 'played' : ''}>{san}</span>)}</p>
@@ -118,8 +130,9 @@ export function CoachPanel() {
       {prompts.map(p => <button key={p.label} type="button" className="text-action" disabled={thinking} onClick={() => submit(p.ask)}>{p.label}</button>)}
       {messages.length > 0 && <button type="button" className="text-action coach-clear" disabled={thinking} onClick={resetCoach}>New chat</button>}
     </div>
+    <p className="asking">Asking about <b>{about.label}</b></p>
     <form className="chat-form coach-form" onSubmit={event => { event.preventDefault(); submit(text) }}>
-      <input value={text} onChange={event => setText(event.target.value)} maxLength={LIMITS.question} placeholder={viewedLabel ? `Ask about ${viewedLabel}…` : 'Ask your coach…'} aria-label="Question for your coach" />
+      <input value={text} onChange={event => setText(event.target.value)} onFocus={() => holdWalk(true)} onBlur={() => holdWalk(false)} maxLength={LIMITS.question} placeholder={viewedLabel ? `Ask about ${viewedLabel}, or "what if I had played…?"` : 'Ask your coach…'} aria-label="Question for your coach" />
       <button type="submit" className="ghost-icon" disabled={!text.trim() || thinking} aria-label="Ask"><Icon name="send" size={16} /></button>
     </form>
   </div>

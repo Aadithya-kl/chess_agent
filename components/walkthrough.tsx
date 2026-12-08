@@ -45,7 +45,7 @@ export function Walkthrough({ onExplain }: { onExplain: () => void }) {
 
   // Autoplay: say the comment (or give time to read it), then the next move. Stops while a lesson plays or the chat is busy.
   useEffect(() => {
-    if (!walk.playing || walk.held || demo || !review || !current) return
+    if (!walk.playing || walk.held || demo || !review || !current || coach.status === 'thinking') return
     let cancelled = false
     const text = [m ? gradeLine(m) : '', useWalk.getState().comments[ply]?.text ?? ''].filter(Boolean).join(' ')
     const started = Date.now()
@@ -57,7 +57,7 @@ export function Walkthrough({ onExplain }: { onExplain: () => void }) {
       if (ply >= total) finishWalkthrough(); else useGame.getState().setViewPly(ply + 1)
     })()
     return () => { cancelled = true }
-  }, [walk.playing, walk.held, demo, review, current, ply, total, m])
+  }, [walk.playing, walk.held, demo, review, current, ply, total, m, coach.status])
 
   // Keyboard: arrows step, Home/End jump, space plays or pauses. Not while typing.
   useEffect(() => {

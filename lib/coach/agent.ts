@@ -14,6 +14,7 @@ import type { Review } from '@/lib/review/review'
 import { naturalMove } from '@/lib/voice/spoken'
 import { buildContext, moveFact, moveLabel } from './context'
 import { demoFinished, showDemo, useDemo, type Demo } from './demo'
+import { whatIfMove } from './whatif'
 import { allowedMoves, annotationPlies, annotationTask, checkAnnotations, type Annotation } from './annotate'
 import { prepare as prepareVoice, say, stopVoice, useVoice } from './voice'
 import { playerHistory, useMemory } from './memory'
@@ -236,6 +237,16 @@ export async function askCoach(question: string, options: { opening?: boolean; a
       const text = await runTool(toolGame, host, 'engine_analysis', JSON.stringify(onLine)).catch(() => '')
       if (text.includes('Stockfish, best move first')) analysed.unshift(`ON THE BOARD NOW: the coach's line, not a position of the game: after ply ${onLine.ply} with the moves ${onLine.line.join(' ')}. When the player says "here" or "this position", they mean this one: in tools use ply ${onLine.ply}, when "after", line ${JSON.stringify(onLine.line)}.
 ${text}`)
+    }
+    // "What if I had played X here?": X is tested with Stockfish now, from the position asked about, so the answer is one request.
+    const from = onLine ?? (game.viewPly !== null && game.viewPly > 0 ? { ply: game.viewPly, when: 'before' as const, line: [] as string[] } : null)
+    const fromPosition = from && !options.opening ? resolvePosition(toolGame, from) : null
+    const proposed = fromPosition && 'fen' in fromPosition ? whatIfMove(text, fromPosition.fen) : null
+    if (from && proposed) {
+      const spec = { ...from, line: [...from.line, proposed] }
+      const result = await runTool(toolGame, host, 'engine_analysis', JSON.stringify(spec)).catch(() => '')
+      if (result.includes('Stockfish, best move first')) analysed.unshift(`WHAT-IF ALREADY ANALYSED (the player asks about ${proposed}; answer from this, no engine_analysis call needed): ${fromPosition && 'title' in fromPosition ? fromPosition.title : ''}, then ${proposed}. In tools: ply ${spec.ply}, when "${spec.when}", line ${JSON.stringify(spec.line)}.
+${result}`)
     }
     if (isStale()) throw new StaleTurn()
     const context = buildContext({ ...record, analysed }, reviewed).slice(0, LIMITS.context)
