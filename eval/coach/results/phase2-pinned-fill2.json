@@ -1,0 +1,62 @@
+{
+  "label": "phase2-pinned-fill2",
+  "at": "2026-12-08T19:03:12.220Z",
+  "model": "gemini-flash-lite-latest",
+  "requests": 1,
+  "runs": [
+    {
+      "run": 1,
+      "summary": "case                     theme              move better reason  note\nstafford-bg5             allowed mate        ✓    ✓    ✗    1 call, show_on_board, gemini:gemini-flash-lite-latest\n\nScored 1 of 1.  Move 1/1  Better 1/1  Reason 0/1  All three 0/1",
+      "byModel": "By model (all three right): gemini:gemini-flash-lite-latest 0/1",
+      "requests": 1,
+      "cases": [
+        {
+          "id": "stafford-bg5",
+          "theme": "allowed mate",
+          "expected": {
+            "mistake": {
+              "ply": 11,
+              "san": "Bg5"
+            },
+            "better": [
+              "Be2",
+              "Nc3"
+            ],
+            "reason": "Bg5 does not really pin the knight: Nxe4 gives up the queen for Bxf2+ and Bg4 mate."
+          },
+          "score": {
+            "move": true,
+            "better": true,
+            "reason": false
+          },
+          "error": null,
+          "models": [
+            "gemini:gemini-flash-lite-latest"
+          ],
+          "calls": 1,
+          "tools": [
+            "show_on_board"
+          ],
+          "shown": [
+            {
+              "title": "Instead of 6. Bg5",
+              "basePly": 10,
+              "line": [
+                "Be2",
+                "Ng4",
+                "Bxg4"
+              ],
+              "intro": "Here is the turning point: 6. Bg5 walks into a discovered attack. Let's see what you should have played instead with 6. Be2.",
+              "says": [
+                "Develops the bishop safely.",
+                "Black attacks your bishop.",
+                "You take the knight."
+              ]
+            }
+          ],
+          "answer": "The game turned on ply 11 with 6. Bg5, which allowed 6... Nxe4 and turned a winning position into a losing one by walking into a discovered attack on your bishop. Since this is our first game together, we will build your habit from here. Next, practise checking every possible check and capture your opponent has before you play your own move."
+        }
+      ]
+    }
+  ]
+}

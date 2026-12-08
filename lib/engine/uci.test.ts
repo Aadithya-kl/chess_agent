@@ -1,0 +1,3 @@
+import { describe, expect, it } from 'vitest'
+import { parseBestMove, parseInfoScore, uciToMove } from './uci'
+describe('uci parsing', () => { it('parses legal bestmove formats', () => { expect(parseBestMove('bestmove e2e4')).toBe('e2e4'); expect(parseBestMove('bestmove a7a8q ponder a2a3')).toBe('a7a8q') }); it('parses cp and mate scores', () => { expect(parseInfoScore('info depth 8 score cp -42')).toEqual({ cp: -42 }); expect(parseInfoScore('info score mate 3')).toEqual({ mate: 3 }) }); it('splits uci moves', () => expect(uciToMove('e7e8q')).toEqual({ from: 'e7', to: 'e8', promotion: 'q' })) })

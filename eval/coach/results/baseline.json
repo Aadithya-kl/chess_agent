@@ -1,0 +1,1140 @@
+{
+  "label": "baseline",
+  "at": "2026-12-08T18:07:34.746Z",
+  "requests": 29,
+  "summary": "case                     theme              move better reason  note\nlegal-mate               allowed mate        ✓    ✓    ✗    1 call, show_on_board\nblackburne-shilling      allowed mate        ✗    ✗    ✓    2 calls, show_on_board+show_on_board\nscholar-nf6              allowed mate        ✓    ✓    ✓    2 calls, show_on_board\nfools-mate               allowed mate        ✓    ✓    ✓    1 call, show_on_board\nlasker-trap              skewer              ✓    ✓    ✗    1 call, show_on_board\nelephant-trap            pin                 ✓    ✓    ✓    1 call, show_on_board\nenglund-trap             back rank           ✓    ✓    ✓    2 calls, engine_analysis+show_on_board\nsiberian-trap            allowed mate        ✓    ✓    ✗    1 call, show_on_board\nfishing-pole             allowed mate        ✓    ✓    ✓    1 call, show_on_board\nnoahs-ark                trapped piece       ✓    ✓    ✗    1 call, show_on_board\nmortimer-trap            allowed fork        -    -    -    ERROR provider_failed: The coach could not be reached. Try again.\nmortimer-missed-fork     missed fork         ✓    ✓    ✗    1 call, show_on_board\npetrov-trap              discovered attack   ✓    ✓    ✗    1 call, show_on_board\nkieninger-trap           allowed mate        ✗    ✓    ✓    1 call, show_on_board\ndamiano                  allowed fork        ✓    ✓    ✗    1 call, show_on_board\nstafford-bg5             allowed mate        ✗    ✗    ✓    1 call, show_on_board\ncaro-smothered           pin                 ✓    ✓    ✗    1 call, show_on_board\nqga-qf3                  allowed fork        ✓    ✓    ✓    1 call, show_on_board\ntarrasch-trap            pin                 ✓    ✓    ✗    1 call, show_on_board\nscholar-missed-mate      missed mate         ✓    ✓    ✓    1 call, show_on_board\nitalian-ng5-hangs        hung piece          ✓    ✓    ✓    1 call, show_on_board\nbxf7-for-a-pawn          bad trade           ✗    ✓    ✗    1 call, show_on_board\nknight-for-pawn          bad trade           ✗    ✓    ✓    1 call, show_on_board\nback-rank-left           back rank           ✓    ✓    ✓    1 call, show_on_board\nback-rank-missed         thrown win          ✓    ✓    ✓    1 call, show_on_board\nrook-skewer              skewer              ✓    ✓    ✓    1 call, show_on_board\n\nScored 25 of 26.  Move 20/25  Better 23/25  Reason 15/25  All three 11/25",
+  "cases": [
+    {
+      "id": "legal-mate",
+      "theme": "allowed mate",
+      "expected": {
+        "mistake": {
+          "ply": 10,
+          "san": "Bxd1"
+        },
+        "better": [
+          "dxe5"
+        ],
+        "reason": "Taking the queen allows Bxf7+ and Nd5 mate; 5...dxe5 would have won a piece instead."
+      },
+      "score": {
+        "move": true,
+        "better": true,
+        "reason": false
+      },
+      "error": null,
+      "models": [
+        "gemini:gemini-flash-lite-latest"
+      ],
+      "calls": 1,
+      "tools": [
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 5... Bxd1",
+          "basePly": 9,
+          "line": [
+            "dxe5",
+            "Qxg4",
+            "Nc6"
+          ],
+          "intro": "Let's look at the moment that ended the game. See what happens after you grab the queen.",
+          "says": [
+            "Capturing the knight on e5 was the safest way to stay in the game.",
+            "White recaptures the bishop.",
+            "Developing the knight and defending."
+          ]
+        }
+      ],
+      "answer": "You fell into a mating net by taking the queen with 5... Bxd1, missing White's knight check on f7. Instead, playing 5... dxe5 would have safely captured the loose knight and kept you in the game. This game repeats your habit of missing checks and forcing replies from your opponent. Practise checking every possible check and capture your opponent can make before you move."
+    },
+    {
+      "id": "blackburne-shilling",
+      "theme": "allowed mate",
+      "expected": {
+        "mistake": {
+          "ply": 9,
+          "san": "Nxf7"
+        },
+        "better": [
+          "Bxf7+"
+        ],
+        "reason": "Nxf7 goes after the rook while Qxg2 and Qxe4+ open White's king to a quick mate with Nf3."
+      },
+      "score": {
+        "move": false,
+        "better": false,
+        "reason": true
+      },
+      "error": null,
+      "models": [
+        "groq:openai/gpt-oss-120b",
+        "groq:qwen/qwen3.8-27b"
+      ],
+      "calls": 2,
+      "tools": [
+        "show_on_board",
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 7. Be2",
+          "basePly": 12,
+          "line": [
+            "Qe2",
+            "Nxe2",
+            "Bxe2",
+            "Kxf7"
+          ],
+          "intro": "After Black's queen check, watch the square e2; you can block with your queen instead of moving a bishop."
+        }
+      ],
+      "answer": "The decisive mistake was 7.Be2, allowing 7...Nf3#. The correct block is 7.Qe2, which stops the mate. This repeats your tendency to overlook opponent checks – you missed the forced check on move 5 as well. Work on always scanning for any checking move your opponent could have after each of your moves."
+    },
+    {
+      "id": "scholar-nf6",
+      "theme": "allowed mate",
+      "expected": {
+        "mistake": {
+          "ply": 6,
+          "san": "Nf6"
+        },
+        "better": [
+          "g6",
+          "Qe7",
+          "Qf6"
+        ],
+        "reason": "Nf6 attacks the queen but leaves f7 defended only by the king, so Qxf7 is mate."
+      },
+      "score": {
+        "move": true,
+        "better": true,
+        "reason": true
+      },
+      "error": null,
+      "models": [
+        "groq:qwen/qwen3.8-27b",
+        "gemini:gemini-flash-lite-latest"
+      ],
+      "calls": 2,
+      "tools": [
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 3... Nf6",
+          "basePly": 5,
+          "line": [
+            "g6",
+            "Qf3",
+            "Nf6",
+            "Ne2"
+          ],
+          "intro": "Look at this position: your queen on h5 is aiming at f7, and the knight on f6 is about to walk into that line.",
+          "says": [
+            "Push the g-pawn to challenge the queen and protect f7.",
+            "The queen retreats, but the threat is gone.",
+            "Now the knight develops safely.",
+            "White develops, and the position is level."
+          ]
+        }
+      ],
+      "answer": "Look at this position: your queen on h5 is aiming at f7, and the knight on f6 is about to walk into that line.\n\nThe game was decided on move three when you played 3... Nf6, walking straight into a checkmate on f7. Instead, 3... g6 attacks the queen, guards f7, and keeps the game level. \n\nAs this is our first game together, we have no history to compare yet, but your review notes show a clear area to focus on.\n\nNext to practise: before every single move, check every threat your opponent can make, especially against your f7 or f2 squares."
+    },
+    {
+      "id": "fools-mate",
+      "theme": "allowed mate",
+      "expected": {
+        "mistake": {
+          "ply": 3,
+          "san": "g4"
+        },
+        "better": [
+          "e4",
+          "Nc3",
+          "e3"
+        ],
+        "reason": "g4 opens the diagonal from h4 to the king, so Qh4 is mate."
+      },
+      "score": {
+        "move": true,
+        "better": true,
+        "reason": true
+      },
+      "error": null,
+      "models": [
+        "gemini:gemini-flash-lite-latest"
+      ],
+      "calls": 1,
+      "tools": [
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 2. g4",
+          "basePly": 2,
+          "line": [
+            "e3",
+            "d5",
+            "d4"
+          ],
+          "intro": "Let's look at the move that ended the game instantly.",
+          "says": [
+            "Playing e3 opens lines for your pieces and keeps the king safe.",
+            "Black claims space in the centre.",
+            "You fight for the middle."
+          ]
+        }
+      ],
+      "answer": "You dropped your king's defence with 2. g4, inviting 2... Qh4# right into checkmate. Control the centre instead with 2. e3 or 2. e4. This is the first game of yours I have seen. Next, practise checking what threats your opponent can make before every single move."
+    },
+    {
+      "id": "lasker-trap",
+      "theme": "skewer",
+      "expected": {
+        "mistake": {
+          "ply": 11,
+          "san": "Bxb4"
+        },
+        "better": [
+          "fxe3"
+        ],
+        "reason": "Taking the bishop allows exf2+ and fxg1=N+, and then Bg4+ wins the queen behind the king."
+      },
+      "score": {
+        "move": true,
+        "better": true,
+        "reason": false
+      },
+      "error": null,
+      "models": [
+        "gemini:gemini-flash-lite-latest"
+      ],
+      "calls": 1,
+      "tools": [
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 6. Bxb4",
+          "basePly": 10,
+          "line": [
+            "fxe3",
+            "Qh4+",
+            "g3"
+          ],
+          "intro": "Watch out for your opponent's forcing replies on the next rank.",
+          "says": [
+            "Taking the pawn keeps your position secure.",
+            "Black checks with the queen.",
+            "Block the check."
+          ]
+        }
+      ],
+      "answer": "On ply 11, instead of 6. Bxb4 which allowed the opponent a devastating check on the second rank, you should have taken the pawn with 6. fxe3 to keep the position level. Your review notes a recurring issue with tactical blind spots where forcing moves catch you out: before every move, you need to check all of your opponent's checks and captures. Practice solving short tactical puzzles focusing on intermediate checks and captures to sharpen your board vision."
+    },
+    {
+      "id": "elephant-trap",
+      "theme": "pin",
+      "expected": {
+        "mistake": {
+          "ply": 11,
+          "san": "Nxd5"
+        },
+        "better": [
+          "e3",
+          "Nf3"
+        ],
+        "reason": "The knight on f6 is not really pinned: Nxd5 Bxd8 is met by Bb4+, Black wins the queen back and is a piece up."
+      },
+      "score": {
+        "move": true,
+        "better": true,
+        "reason": true
+      },
+      "error": null,
+      "models": [
+        "groq:openai/gpt-oss-120b"
+      ],
+      "calls": 1,
+      "tools": [
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 6. Nxd5",
+          "basePly": 10,
+          "line": [
+            "e3",
+            "Be7",
+            "Bd3"
+          ],
+          "intro": "Notice the knight on d5; after you take the pawn it gets captured right away."
+        }
+      ],
+      "answer": "The decisive error was 6.Nxd5, a blunder that let Black win a piece. Stockfish’s best reply was 6.e3, keeping material level and developing. This repeats the habit the review flagged: you often leave pieces hanging without checking if they’re defended. That pattern showed up again here. To improve, make it a habit to ask yourself after every capture: “Is the piece I just moved defended, or can the opponent take it?” Practising this simple check will stop unnecessary material loss."
+    },
+    {
+      "id": "englund-trap",
+      "theme": "back rank",
+      "expected": {
+        "mistake": {
+          "ply": 11,
+          "san": "Bc3"
+        },
+        "better": [
+          "Nc3"
+        ],
+        "reason": "Bc3 lets Bb4 pin and remove the bishop, and Qc1 is mate on the back rank."
+      },
+      "score": {
+        "move": true,
+        "better": true,
+        "reason": true
+      },
+      "error": null,
+      "models": [
+        "groq:openai/gpt-oss-120b",
+        "groq:qwen/qwen3.8-27b"
+      ],
+      "calls": 2,
+      "tools": [
+        "engine_analysis",
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 6. Bc3",
+          "basePly": 10,
+          "line": [
+            "Nc3",
+            "Bb4",
+            "Rb1",
+            "Qa3"
+          ],
+          "intro": "Look at this position: your queen sits on b2, and your rook on a1 is undefended. The knight, not the bishop, is the piece that should move.",
+          "says": [
+            "The knight covers the rook on a1 and keeps your position better.",
+            "Black develops, but your rook is safe now.",
+            "You defend the rook and challenge the queen.",
+            "Black retreats, and the position stays roughly level."
+          ]
+        }
+      ],
+      "answer": "The game turned on 6. Bc3, which left your rook on a1 hanging to the queen on b2. The correction is 6. Nc3: it covers the rook and keeps your position clearly better. After that, 7. Qd2 and 8. Qxc3 let Black force mate in one with 8... Qc1#. This fits your history: pieces left hanging and overlooked mate threats are your recurring errors. Practise this: before every move, scan for every check your opponent could give in reply."
+    },
+    {
+      "id": "siberian-trap",
+      "theme": "allowed mate",
+      "expected": {
+        "mistake": {
+          "ply": 17,
+          "san": "h3"
+        },
+        "better": [
+          "g3",
+          "Bb5",
+          "Nb5"
+        ],
+        "reason": "h3 lets Nd4 hit the queen, which must keep guarding against Qh2 mate, so White loses the queen or is mated."
+      },
+      "score": {
+        "move": true,
+        "better": true,
+        "reason": false
+      },
+      "error": null,
+      "models": [
+        "gemini:gemini-flash-lite-latest"
+      ],
+      "calls": 1,
+      "tools": [
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 9. h3",
+          "basePly": 16,
+          "line": [
+            "Rd1",
+            "Bc5",
+            "Nb5"
+          ],
+          "intro": "Watch how Black's knight hits your f2 pawn when you play h3, leaving your position open to a winning fork.",
+          "says": [
+            "Developing the rook protects the centre and guards against threats.",
+            "Black develops the bishop actively.",
+            "Attacking the queen forces it to move."
+          ]
+        }
+      ],
+      "answer": "Your 9. h3 missed Black's threat against f2. Instead, playing 9. Rd1 keeps your position solid and defends your pieces. Next time, check every forcing move and counter-attack your opponent has before playing a quiet pawn move."
+    },
+    {
+      "id": "fishing-pole",
+      "theme": "allowed mate",
+      "expected": {
+        "mistake": {
+          "ply": 11,
+          "san": "hxg4"
+        },
+        "better": [
+          "d4",
+          "c3",
+          "d3"
+        ],
+        "reason": "Taking the knight opens the h-file for Black's rook and queen, and Qh4 with g3 leads to mate on h2."
+      },
+      "score": {
+        "move": true,
+        "better": true,
+        "reason": true
+      },
+      "error": null,
+      "models": [
+        "gemini:gemini-flash-lite-latest"
+      ],
+      "calls": 1,
+      "tools": [
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 6. hxg4",
+          "basePly": 10,
+          "line": [
+            "Ba4",
+            "Be7",
+            "Nc3",
+            "a6"
+          ],
+          "intro": "Let's look at move six, where the game slipped away."
+        }
+      ],
+      "answer": "You grabbed the knight with 6. hxg4, but forgot to check what Black could capture next: they took back with 6... hxg4, opening the h-file to launch a mating attack. Next time, always check every capture your opponent has before taking."
+    },
+    {
+      "id": "noahs-ark",
+      "theme": "trapped piece",
+      "expected": {
+        "mistake": {
+          "ply": 15,
+          "san": "Qxd4"
+        },
+        "better": [
+          "Bd5",
+          "c3"
+        ],
+        "reason": "Qxd4 lets c5 chase the queen and c4 trap the bishop on b3."
+      },
+      "score": {
+        "move": true,
+        "better": true,
+        "reason": false
+      },
+      "error": null,
+      "models": [
+        "gemini:gemini-flash-lite-latest"
+      ],
+      "calls": 1,
+      "tools": [
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 8. Qxd4",
+          "basePly": 14,
+          "line": [
+            "c3",
+            "d3",
+            "a4",
+            "Rb8"
+          ],
+          "intro": "Watch how playing 8. Qxd4 steps right into a pawn fork and loses your control of the game."
+        }
+      ],
+      "answer": "The game turned on your 8th move, where taking the pawn on d4 with 8. Qxd4 left your queen exposed to c5 and c4, losing the initiative and dropping into a heavy deficit. Instead, 8. c3 kept the position equal by challenging the center. You tend to grab material quickly without checking where the opponent's pieces can attack your newly placed piece. Next time, pause to check if the square your piece moves to can be immediately attacked by a pawn or minor piece."
+    },
+    {
+      "id": "mortimer-trap",
+      "theme": "allowed fork",
+      "expected": {
+        "mistake": {
+          "ply": 9,
+          "san": "Nxe5"
+        },
+        "better": [
+          "O-O",
+          "Nc3",
+          "Bc4"
+        ],
+        "reason": "After Nxe5 c6 the queen check Qa5+ forks the king and the knight on e5."
+      },
+      "score": null,
+      "error": "provider_failed: The coach could not be reached. Try again.",
+      "models": [],
+      "calls": 1,
+      "tools": [],
+      "shown": [],
+      "answer": ""
+    },
+    {
+      "id": "mortimer-missed-fork",
+      "theme": "missed fork",
+      "expected": {
+        "mistake": {
+          "ply": 12,
+          "san": "d6"
+        },
+        "better": [
+          "Qa5+"
+        ],
+        "reason": "Qa5+ forked the king and the knight on e5 and won a piece."
+      },
+      "score": {
+        "move": true,
+        "better": true,
+        "reason": false
+      },
+      "error": null,
+      "models": [
+        "gemini:gemini-flash-lite-latest"
+      ],
+      "calls": 1,
+      "tools": [
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 6... d6",
+          "basePly": 11,
+          "line": [
+            "Qa5+",
+            "Nc3",
+            "Qxe5"
+          ],
+          "intro": "Watch how the check on a5 wins back the initiative.",
+          "says": [
+            "This check hits the king and attacks the knight.",
+            "White blocks the check.",
+            "You win back the knight and keep the pressure."
+          ]
+        }
+      ],
+      "answer": "You played 6... d6, missing the check on a5. The game turned on ply 12 when you played 6... d6 instead of giving a check with the queen. Always check for checks, captures, and threats before making a quiet move. Practice checking for checks first before every move."
+    },
+    {
+      "id": "petrov-trap",
+      "theme": "discovered attack",
+      "expected": {
+        "mistake": {
+          "ply": 8,
+          "san": "Nf6"
+        },
+        "better": [
+          "Qe7"
+        ],
+        "reason": "Nf6 leaves the e-file open: Nc6+ is a discovered check from the queen on e2 while the knight attacks the queen on d8."
+      },
+      "score": {
+        "move": true,
+        "better": true,
+        "reason": false
+      },
+      "error": null,
+      "models": [
+        "gemini:gemini-flash-lite-latest"
+      ],
+      "calls": 1,
+      "tools": [
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 4... Nf6",
+          "basePly": 7,
+          "line": [
+            "Qe7",
+            "Qxe4",
+            "d6"
+          ],
+          "intro": "Watch how playing Nf6 misses White's incoming check, which wins the queen.",
+          "says": [
+            "Playing Qe7 defends your knight and avoids the trap.",
+            "White wins the knight back.",
+            "You challenge the centre."
+          ]
+        }
+      ],
+      "answer": "The turning point came on move four when you played Nf6, leaving your e4 knight undefended. White replied with Nc6+, winning your queen. Before you move, always check every check and capture your opponent can make. This is the first game on record, so no habit is noted yet. Next time, practise checking all forcing moves before playing yours."
+    },
+    {
+      "id": "kieninger-trap",
+      "theme": "allowed mate",
+      "expected": {
+        "mistake": {
+          "ply": 15,
+          "san": "axb4"
+        },
+        "better": [
+          "Nxe5",
+          "e3"
+        ],
+        "reason": "Taking the bishop allows Nd3, a smothered mate: the e2 pawn is pinned by the queen on e7 and the king is boxed in."
+      },
+      "score": {
+        "move": false,
+        "better": true,
+        "reason": true
+      },
+      "error": null,
+      "models": [
+        "gemini:gemini-flash-lite-latest"
+      ],
+      "calls": 1,
+      "tools": [
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 8. axb4",
+          "basePly": 14,
+          "line": [
+            "Nxe5",
+            "Nxe5",
+            "e3"
+          ],
+          "intro": "You played a sharp opening, but here 8. axb4 allowed an immediate checkmate. Watch how Stockfish keeps the game level.",
+          "says": [
+            "Trading knights keeps the position balanced.",
+            "Black retakes with the knight.",
+            "Opening lines for the bishop and making space."
+          ]
+        }
+      ],
+      "answer": "You walked straight into a checkmate by grabbing a bishop that was already defended by a knight. This game repeats your habit of missing quiet mating threats while focusing on material. Practise looking at every check and recapture your opponent can make before you move."
+    },
+    {
+      "id": "damiano",
+      "theme": "allowed fork",
+      "expected": {
+        "mistake": {
+          "ply": 4,
+          "san": "f6"
+        },
+        "better": [
+          "Nc6",
+          "d6"
+        ],
+        "reason": "f6 does not really defend e5 and weakens the king: after Nxe5 fxe5, Qh5+ and Qxe5+ fork the king and the rook on h8."
+      },
+      "score": {
+        "move": true,
+        "better": true,
+        "reason": false
+      },
+      "error": null,
+      "models": [
+        "groq:openai/gpt-oss-120b"
+      ],
+      "calls": 1,
+      "tools": [
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 2... f6",
+          "basePly": 3,
+          "line": [
+            "Nc6",
+            "d4",
+            "exd4",
+            "Nxd4",
+            "Nf6",
+            "Nxc6",
+            "bxc6",
+            "Bd3"
+          ],
+          "intro": "Notice the pawn on e5 after 2...f6; it is undefended and White can capture it."
+        }
+      ],
+      "answer": "The decisive error was 2...f6, which left the e5 pawn undefended and let White win a knight with Nxe5. The correct reply, 2...Nc6, keeps material level and develops a piece. This repeats a habit you’ve shown: missing opponent’s tactical threats and allowing free captures. Your later move 5...Qe7 was accurate, showing improvement in defending against checks. To get stronger, practice a simple routine before each move: look for any opponent checks, captures, or threats on the board."
+    },
+    {
+      "id": "stafford-bg5",
+      "theme": "allowed mate",
+      "expected": {
+        "mistake": {
+          "ply": 11,
+          "san": "Bg5"
+        },
+        "better": [
+          "Be2",
+          "Nc3"
+        ],
+        "reason": "Bg5 does not really pin the knight: Nxe4 gives up the queen for Bxf2+ and Bg4 mate."
+      },
+      "score": {
+        "move": false,
+        "better": false,
+        "reason": true
+      },
+      "error": null,
+      "models": [
+        "groq:openai/gpt-oss-120b"
+      ],
+      "calls": 1,
+      "tools": [
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 7. Bxd8",
+          "basePly": 12,
+          "line": [
+            "Qe2",
+            "Qxg5",
+            "f4",
+            "Qf6",
+            "Nc3",
+            "Bg4",
+            "Qxe4+"
+          ],
+          "intro": "Your bishop on g5 is attacked and undefended; you must protect it."
+        }
+      ],
+      "answer": "You played 7.Bxd8, grabbing the queen but leaving your bishop on g5 hanging. Black replied 7...Bxf2+ and forced mate on the next move. The correct move was 7.Qe2, defending the bishop and keeping material balance. This repeats the habit of overlooking attacks on your pieces, as seen at move 6 as well. Practice always scanning for opponent checks and captures before moving."
+    },
+    {
+      "id": "caro-smothered",
+      "theme": "pin",
+      "expected": {
+        "mistake": {
+          "ply": 10,
+          "san": "Ngf6"
+        },
+        "better": [
+          "Ndf6"
+        ],
+        "reason": "With the queen on e2 the e7 pawn is pinned, so Nd6 is a smothered mate."
+      },
+      "score": {
+        "move": true,
+        "better": true,
+        "reason": false
+      },
+      "error": null,
+      "models": [
+        "gemini:gemini-flash-lite-latest"
+      ],
+      "calls": 1,
+      "tools": [
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 5... Ngf6",
+          "basePly": 9,
+          "line": [
+            "Ndf6",
+            "Nf3",
+            "Nxe4",
+            "Qxe4"
+          ],
+          "intro": "Here on move five, playing Ngf6 runs straight into checkmate. Watch how Ndf6 safely blocks the queen's attack instead."
+        }
+      ],
+      "answer": "You walked right into checkmate by playing 5... Ngf6, missing that White's queen and knight controlled d6. Playing 5... Ndf6 instead blocked the queen's line and kept the game going. Since this is our first game together, there is no previous history to review. Next, always check every possible check and attack your opponent can make before you move."
+    },
+    {
+      "id": "qga-qf3",
+      "theme": "allowed fork",
+      "expected": {
+        "mistake": {
+          "ply": 10,
+          "san": "cxb5"
+        },
+        "better": [
+          "e6",
+          "Nf6",
+          "Bb7"
+        ],
+        "reason": "cxb5 opens the long diagonal, and Qf3 attacks the rook on a8, so Black loses material."
+      },
+      "score": {
+        "move": true,
+        "better": true,
+        "reason": true
+      },
+      "error": null,
+      "models": [
+        "gemini:gemini-flash-lite-latest"
+      ],
+      "calls": 1,
+      "tools": [
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 5... cxb5",
+          "basePly": 9,
+          "line": [
+            "e6",
+            "Bxc4",
+            "Bb7"
+          ],
+          "intro": "Watch how playing 5... cxb5 opens the diagonal for White's queen to attack your rook and bishop at the same time.",
+          "says": [
+            "Developing and defending is safer here.",
+            "White takes back the pawn.",
+            "Your bishop develops actively."
+          ]
+        }
+      ],
+      "answer": "The game turned on ply 10 when you played 5... cxb5 instead of bringing out a knight, running right into the queen raid 6. Qf3 that threatens both your rook on a8 and pawn on b7. You have played several games without finishing your minor piece development early, leaving pieces exposed to central attacks. Next time, focus on developing your knights and bishops before pushing pawns on the flanks."
+    },
+    {
+      "id": "tarrasch-trap",
+      "theme": "pin",
+      "expected": {
+        "mistake": {
+          "ply": 22,
+          "san": "Qd7"
+        },
+        "better": [
+          "Nxd4",
+          "Qd7"
+        ],
+        "reason": "Qd7 puts the queen behind the d5 pawn: after Nxe6 fxe6 Rxe4 the pawn is pinned and cannot take back."
+      },
+      "score": {
+        "move": true,
+        "better": true,
+        "reason": false
+      },
+      "error": null,
+      "models": [
+        "groq:openai/gpt-oss-120b"
+      ],
+      "calls": 1,
+      "tools": [
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 11... Qd7",
+          "basePly": 21,
+          "line": [
+            "Nxe5",
+            "f3",
+            "Bd6",
+            "fxe4"
+          ],
+          "intro": "Watch the knight on e4; it can capture the pawn on e5 and keep material equal."
+        }
+      ],
+      "answer": "Your blunder was 11... Qd7, letting White keep the pawn on e5 and later win material. The correct move was 11... Nxe5, after which White cannot maintain the extra pawn. In the game you again left a piece hanging, matching the habit the review flagged. You need to always ask before moving: what can the opponent capture and is it defended."
+    },
+    {
+      "id": "scholar-missed-mate",
+      "theme": "missed mate",
+      "expected": {
+        "mistake": {
+          "ply": 7,
+          "san": "Qf3"
+        },
+        "better": [
+          "Qxf7#"
+        ],
+        "reason": "Qxf7 was checkmate: f7 was defended only by the king."
+      },
+      "score": {
+        "move": true,
+        "better": true,
+        "reason": true
+      },
+      "error": null,
+      "models": [
+        "groq:openai/gpt-oss-120b"
+      ],
+      "calls": 1,
+      "tools": [
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 4. Qf3",
+          "basePly": 6,
+          "line": [
+            "Qxf7#"
+          ],
+          "intro": "You had a forced mate in one; you should have taken it."
+        }
+      ],
+      "answer": "The decisive moment was 4. Qf3, where you missed the immediate checkmate Qxf7#. This repeats the pattern the review flagged: overlooking forced mates. It shows the same habit of not scanning all checks, captures, and threats before playing. The rest of the game was balanced, but that slip turned a winning position into a losing one. To improve, practice a quick “check‑capture‑threat” scan on every move, especially in open positions where mates often appear."
+    },
+    {
+      "id": "italian-ng5-hangs",
+      "theme": "hung piece",
+      "expected": {
+        "mistake": {
+          "ply": 7,
+          "san": "Ng5"
+        },
+        "better": [
+          "c3",
+          "O-O",
+          "d3",
+          "Nc3"
+        ],
+        "reason": "Ng5 leaves the knight undefended on a square the queen on d8 sees, so Qxg5 wins it."
+      },
+      "score": {
+        "move": true,
+        "better": true,
+        "reason": true
+      },
+      "error": null,
+      "models": [
+        "gemini:gemini-flash-lite-latest"
+      ],
+      "calls": 1,
+      "tools": [
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 4. Ng5",
+          "basePly": 6,
+          "line": [
+            "d3",
+            "Nf6",
+            "c3",
+            "O-O"
+          ],
+          "intro": "Watch how playing 4. Ng5 leaves the knight hanging to the queen."
+        }
+      ],
+      "answer": "The game turned on your fourth move, when 4. Ng5 left your knight undefended so the queen could take it. Before you move, always check what your opponent can capture. This game shows your recurring habit of leaving pieces undefended. To fix this, practise checking every capture your opponent can make before you play your move."
+    },
+    {
+      "id": "bxf7-for-a-pawn",
+      "theme": "bad trade",
+      "expected": {
+        "mistake": {
+          "ply": 7,
+          "san": "Bxf7+"
+        },
+        "better": [
+          "Ng5",
+          "d3",
+          "Nc3",
+          "d4",
+          "O-O"
+        ],
+        "reason": "Bxf7+ gives the bishop for a pawn: the king takes back and there is no attack to follow."
+      },
+      "score": {
+        "move": false,
+        "better": true,
+        "reason": false
+      },
+      "error": null,
+      "models": [
+        "gemini:gemini-flash-lite-latest"
+      ],
+      "calls": 1,
+      "tools": [
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 4. Bxf7+",
+          "basePly": 6,
+          "line": [
+            "d3",
+            "Bc5",
+            "Nc3"
+          ],
+          "intro": "Watch how playing 4. d3 keeps your bishop safe and develops another piece instead of rushing in.",
+          "says": [
+            "Developing the bishop's path and defending e4.",
+            "Black brings out their bishop.",
+            "Bringing another knight into the game."
+          ]
+        }
+      ],
+      "answer": "Your bishop sacrifice on move four handed over a piece for nothing, turning an equal game into a heavy loss. You have a habit of making attacking moves before finishing your development. Next time, make sure every piece is defended before you launch an attack."
+    },
+    {
+      "id": "knight-for-pawn",
+      "theme": "bad trade",
+      "expected": {
+        "mistake": {
+          "ply": 13,
+          "san": "Nxg5"
+        },
+        "better": [
+          "Bg3"
+        ],
+        "reason": "Nxg5 gives a knight for a pawn: the h6 pawn takes back."
+      },
+      "score": {
+        "move": false,
+        "better": true,
+        "reason": true
+      },
+      "error": null,
+      "models": [
+        "gemini:gemini-flash-lite-latest"
+      ],
+      "calls": 1,
+      "tools": [
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 7. Nxg5",
+          "basePly": 12,
+          "line": [
+            "Bg3",
+            "d6",
+            "c3"
+          ],
+          "intro": "Watch out for your knight on g5, which had no support and was captured right away.",
+          "says": [
+            "Drop the bishop back to safety instead of sacrificing the knight.",
+            "Black develops a pawn.",
+            "Solidify your center."
+          ]
+        }
+      ],
+      "answer": "On move seven, your knight jumped to g5 and was captured for nothing. You missed that the h6 pawn was guarded and your attack had no backup. In this game your opening was solid, but a single hanging piece decided the result. To improve, always check every possible reply your opponent has before you launch an attack."
+    },
+    {
+      "id": "back-rank-left",
+      "theme": "back rank",
+      "expected": {
+        "mistake": {
+          "ply": 1,
+          "san": "Ra2"
+        },
+        "better": [
+          "h6",
+          "g6",
+          "Kf8",
+          "h5"
+        ],
+        "reason": "The rook left the back rank, so Rd8 is mate: the king is shut in by its own pawns."
+      },
+      "score": {
+        "move": true,
+        "better": true,
+        "reason": true
+      },
+      "error": null,
+      "models": [
+        "gemini:gemini-flash-lite-latest"
+      ],
+      "calls": 1,
+      "tools": [
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 1... Ra2",
+          "basePly": 0,
+          "line": [
+            "Rc8",
+            "g3",
+            "Rb8",
+            "Rd7"
+          ],
+          "intro": "See how your rook move allows a sudden checkmate on the back rank. Let us look at what you should have played instead."
+        }
+      ],
+      "answer": "You walked straight into a back-rank checkmate by playing 1... Ra2, missing that your rook had left the back rank undefended. Playing 1... Rc8 kept the game completely equal. Since this is our first game, we will track your habits as we play more. Practise checking all potential mate threats and checks from your opponent before every move."
+    },
+    {
+      "id": "back-rank-missed",
+      "theme": "thrown win",
+      "expected": {
+        "mistake": {
+          "ply": 1,
+          "san": "h3"
+        },
+        "better": [
+          "Re8#"
+        ],
+        "reason": "Re8 was mate on the back rank; instead the rook was left for the queen to take."
+      },
+      "score": {
+        "move": true,
+        "better": true,
+        "reason": true
+      },
+      "error": null,
+      "models": [
+        "groq:openai/gpt-oss-120b"
+      ],
+      "calls": 1,
+      "tools": [
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 1. h3",
+          "basePly": 0,
+          "line": [
+            "Re8#"
+          ],
+          "intro": "Your rook can give immediate mate on e8, so any pawn move wastes the win."
+        }
+      ],
+      "answer": "The decisive error was 1. h3, which let Black check and lose the forced mate. The correct move is 1. Re8#, delivering checkmate instantly. This repeats the pattern the review flagged: you missed a forced mate and left your rook hanging. It shows the habit of overlooking immediate tactical finishes. To improve, practice the “check‑capture‑threat” routine before making any quiet move, especially when your pieces are already attacking the opponent’s king."
+    },
+    {
+      "id": "rook-skewer",
+      "theme": "skewer",
+      "expected": {
+        "mistake": {
+          "ply": 1,
+          "san": "Kf6"
+        },
+        "better": [
+          "Kg6",
+          "Qc4",
+          "Qa1+"
+        ],
+        "reason": "Kf6 puts the king on the same rank as the queen, and Rh6+ skewers them and wins the queen."
+      },
+      "score": {
+        "move": true,
+        "better": true,
+        "reason": true
+      },
+      "error": null,
+      "models": [
+        "groq:openai/gpt-oss-120b"
+      ],
+      "calls": 1,
+      "tools": [
+        "show_on_board"
+      ],
+      "shown": [
+        {
+          "title": "Instead of 1... Kf6",
+          "basePly": 0,
+          "line": [
+            "Qa1+",
+            "Kh2",
+            "Qe5+"
+          ],
+          "intro": "Your king move Kf6 lets White check with Rh6+, winning material."
+        }
+      ],
+      "answer": "You moved Kf6, allowing Rh6+ and losing the queen. The winning idea was the checking queen move Qa1+, forcing the white king away and keeping the queen safe. After Qa1+ White must go Kh2, then Black continues Qe5+ and stays ahead. This blunder repeats the habit the review flagged: not scanning checks before other moves. You missed the forced check that saved material. Practice always looking for any opponent check or capture after your move, especially when your king is exposed."
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "legal-mate": [
+    "dxe5",
+    "Be6"
+  ],
+  "blackburne-shilling": [
+    "Bxf7+",
+    "O-O"
+  ],
+  "scholar-nf6": [
+    "g6",
+    "Qe7",
+    "Qf6"
+  ],
+  "fools-mate": [
+    "e4",
+    "e3",
+    "Nc3"
+  ],
+  "lasker-trap": [
+    "fxe3"
+  ],
+  "elephant-trap": [
+    "e3",
+    "Bh4",
+    "Qc2"
+  ],
+  "englund-trap": [
+    "Nc3"
+  ],
+  "siberian-trap": [
+    "Rd1",
+    "Nb5",
+    "Nd5"
+  ],
+  "fishing-pole": [
+    "Ba4",
+    "d4",
+    "c3"
+  ],
+  "noahs-ark": [
+    "c3",
+    "a4",
+    "Bd5"
+  ],
+  "mortimer-trap": [
+    "Bc4",
+    "Nc3",
+    "d4"
+  ],
+  "mortimer-missed-fork": [
+    "Qa5+"
+  ],
+  "petrov-trap": [
+    "Qe7"
+  ],
+  "kieninger-trap": [
+    "Bxe5",
+    "Nxe5",
+    "Qc2"
+  ],
+  "damiano": [
+    "Nc6",
+    "Nf6",
+    "d6"
+  ],
+  "stafford-bg5": [
+    "Be2",
+    "h3",
+    "f3"
+  ],
+  "caro-smothered": [
+    "Ndf6",
+    "Qc7",
+    "Nb6"
+  ],
+  "qga-qf3": [
+    "e6",
+    "Nf6",
+    "Bb7"
+  ],
+  "tarrasch-trap": [
+    "Nxe5",
+    "Bh4",
+    "Nxd4"
+  ],
+  "scholar-missed-mate": [
+    "Qxf7#"
+  ],
+  "italian-ng5-hangs": [
+    "d3",
+    "O-O",
+    "c3"
+  ],
+  "bxf7-for-a-pawn": [
+    "d3",
+    "d4",
+    "Qe2"
+  ],
+  "knight-for-pawn": [
+    "Bg3"
+  ],
+  "back-rank-left": [
+    "h5",
+    "Rb8",
+    "Rc8"
+  ],
+  "back-rank-missed": [
+    "Re8#"
+  ],
+  "rook-skewer": [
+    "Qa1+",
+    "Qc4",
+    "Kg6"
+  ]
+}

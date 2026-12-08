@@ -1,0 +1,106 @@
+{
+  "label": "baseline-pinned-fill2",
+  "at": "2026-12-08T18:43:46.610Z",
+  "model": "gemini-flash-lite-latest",
+  "requests": 2,
+  "runs": [
+    {
+      "run": 1,
+      "summary": "case                     theme              move better reason  note\nblackburne-shilling      allowed mate        ✓    ✓    ✓    1 call, show_on_board, gemini:gemini-flash-lite-latest\nlasker-trap              skewer              ✗    ✓    ✗    1 call, show_on_board, gemini:gemini-flash-lite-latest\n\nScored 2 of 2.  Move 1/2  Better 2/2  Reason 1/2  All three 1/2",
+      "byModel": "By model (all three right): gemini:gemini-flash-lite-latest 1/2",
+      "requests": 2,
+      "cases": [
+        {
+          "id": "blackburne-shilling",
+          "theme": "allowed mate",
+          "expected": {
+            "mistake": {
+              "ply": 9,
+              "san": "Nxf7"
+            },
+            "better": [
+              "Bxf7+"
+            ],
+            "reason": "Nxf7 goes after the rook while Qxg2 and Qxe4+ open White's king to a quick mate with Nf3."
+          },
+          "score": {
+            "move": true,
+            "better": true,
+            "reason": true
+          },
+          "error": null,
+          "models": [
+            "gemini:gemini-flash-lite-latest"
+          ],
+          "calls": 1,
+          "tools": [
+            "show_on_board"
+          ],
+          "shown": [
+            {
+              "title": "Instead of 5. Nxf7",
+              "basePly": 8,
+              "line": [
+                "Bxf7+",
+                "Kd8",
+                "O-O"
+              ],
+              "intro": "Let's look at the critical mistake that cost you the game on move five.",
+              "says": [
+                "Checking the king first was safer.",
+                "King steps away.",
+                "Castle to safety."
+              ]
+            }
+          ],
+          "answer": "The game was decided when you played 5. Nxf7, walking into a queen attack on g2. Instead, you needed to look at your opponent's threats before attacking. Next time, practise scanning for checks and captures your opponent can make on the very next move."
+        },
+        {
+          "id": "lasker-trap",
+          "theme": "skewer",
+          "expected": {
+            "mistake": {
+              "ply": 11,
+              "san": "Bxb4"
+            },
+            "better": [
+              "fxe3"
+            ],
+            "reason": "Taking the bishop allows exf2+ and fxg1=N+, and then Bg4+ wins the queen behind the king."
+          },
+          "score": {
+            "move": false,
+            "better": true,
+            "reason": false
+          },
+          "error": null,
+          "models": [
+            "gemini:gemini-flash-lite-latest"
+          ],
+          "calls": 1,
+          "tools": [
+            "show_on_board"
+          ],
+          "shown": [
+            {
+              "title": "Instead of 6. Bxb4",
+              "basePly": 10,
+              "line": [
+                "fxe3",
+                "Qh4+",
+                "g3"
+              ],
+              "intro": "Watch how taking the bishop lets Black break through with a devastating check.",
+              "says": [
+                "Taking the pawn keeps your position solid and safe.",
+                "Black gives a check, but you are still in the game.",
+                "You block the check with your pawn."
+              ]
+            }
+          ],
+          "answer": "The game turned on the sixth move when you captured the bishop instead of taking the pawn on e3. Before you trade or capture, always check every check and capture your opponent can reply with. This is our first game together, so keep a close eye on tactical threats. Next, practise checking all forcing moves before every single turn."
+        }
+      ]
+    }
+  ]
+}
