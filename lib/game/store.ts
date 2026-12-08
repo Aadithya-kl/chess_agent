@@ -7,6 +7,7 @@ import { create } from 'zustand'
 import { Chess, type Color, type Move, type Square } from 'chess.js'
 import type { Review } from '@/lib/review/review'
 import { outcome } from './rules'
+import { SAMPLES } from './samples'
 
 export const START_FEN = new Chess().fen()
 
@@ -51,13 +52,17 @@ function replay(startFen: string, sans: string[]): Chess {
   return game
 }
 
+// The page opens on the first sample game (also in the server-rendered page, so it never flashes an empty board).
+const first = SAMPLES[0]
+const opening = replay(first.fen ?? START_FEN, first.sans)
+
 export const useGame = create<GameState>((set, get) => ({
-  startFen: START_FEN,
-  history: [],
-  human: 'w',
+  startFen: first.fen ?? START_FEN,
+  history: opening.history({ verbose: true }),
+  human: first.human,
   viewPly: null,
-  result: null,
-  title: 'New game',
+  result: outcome(opening),
+  title: first.label,
   players: {},
   review: idleReview(),
   load: ({ startFen = START_FEN, sans, human, title, players = {}, result }) => {

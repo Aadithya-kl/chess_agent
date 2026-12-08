@@ -5,15 +5,15 @@ import { CoachPanel } from '@/components/coach-panel'
 import { GameLoader, type LoadMode } from '@/components/game-loader'
 import { MovesPanel } from '@/components/moves-panel'
 import { useGame } from '@/lib/game/store'
-import { SAMPLES } from '@/lib/game/samples'
+import { runReview } from '@/lib/game/review-run'
 
 export default function Home() {
   const [mode, setMode] = useState<LoadMode>('upload')
-  // Open on the first sample game, so there is something to review straight away.
+  const history = useGame(s => s.history), reviewStatus = useGame(s => s.review.status), human = useGame(s => s.human)
+  // A loaded game is reviewed straight away. Not while moves are being played on the board: that game is not finished.
   useEffect(() => {
-    const s = SAMPLES[0]
-    if (!useGame.getState().history.length) useGame.getState().load({ startFen: s.fen, sans: s.sans, human: s.human, title: s.label })
-  }, [])
+    if (mode !== 'board' && reviewStatus === 'idle' && history.length >= 2) void runReview()
+  }, [mode, reviewStatus, history, human])
 
   return <main className="app">
     <header className="top">
