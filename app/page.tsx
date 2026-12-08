@@ -8,7 +8,7 @@ import { useGame } from '@/lib/game/store'
 import { SAMPLES } from '@/lib/game/samples'
 
 export default function Home() {
-  const [mode, setMode] = useState<LoadMode>('sample')
+  const [mode, setMode] = useState<LoadMode>('upload')
   // Open on the first sample game, so there is something to review straight away.
   useEffect(() => {
     const s = SAMPLES[0]

@@ -1,6 +1,5 @@
 'use client'
 /** "Review": Stockfish over every position (lib/review/analyzer.ts), graded (lib/review/review.ts), noted in the coach's memory. */
-import { Chess } from 'chess.js'
 import { analyzeGame } from '@/lib/review/analyzer'
 import { reviewGame, reviewSummary } from '@/lib/review/review'
 import { summarizeGame, useMemory } from '@/lib/coach/memory'
@@ -30,14 +29,4 @@ export async function runReview() {
   } catch {
     if (!stale()) useGame.setState(s => ({ review: { ...s.review, status: 'error' } }))
   }
-}
-
-/** A PGN's tags and moves. Throws with a readable message when the moves are not legal. */
-export function parsePgn(pgn: string): { startFen?: string; sans: string[]; tags: Record<string, string> } {
-  const game = new Chess()
-  try { game.loadPgn(pgn.trim()) } catch (error) { throw new Error(`That PGN could not be read: ${error instanceof Error ? error.message : 'unknown error'}`) }
-  const tags = game.getHeaders() as Record<string, string>
-  const sans = game.history()
-  if (!sans.length) throw new Error('That PGN has no moves.')
-  return { startFen: tags.FEN || undefined, sans, tags }
 }
