@@ -18,6 +18,8 @@ export type CoachRequest = {
   messages: CoachMessage[]
   /** Last step of a turn: the model must answer now, without tools. */
   final?: boolean
+  /** "annotate": one request for the whole game's walkthrough comments, answered with the annotate_game tool only. */
+  task?: 'annotate'
 }
 export type CoachResponse = { message: Extract<CoachMessage, { role: 'assistant' }> }
 export type CoachError = { error: 'not_configured' | 'rate_limited' | 'bad_request' | 'provider_failed'; detail: string }
@@ -73,6 +75,33 @@ export const COACH_TOOLS = [
     },
   },
 ] as const
+
+/** The one tool of the annotation request (see lib/coach/annotate.ts): comments for the moves that matter, all in one call. */
+export const ANNOTATE_TOOL = {
+  type: 'function',
+  function: {
+    name: 'annotate_game',
+    description: 'Give the walkthrough comment for each move you were asked about, all in this one call.',
+    parameters: {
+      type: 'object',
+      properties: {
+        comments: {
+          type: 'array',
+          description: 'One entry per ply you were asked about.',
+          items: { type: 'object', properties: { ply: { type: 'integer', description: 'The ply, exactly as listed.' }, text: { type: 'string', description: 'One or two sentences, under 45 words, spoken to the player as "you".' } }, required: ['ply', 'text'] },
+        },
+      },
+      required: ['comments'],
+    },
+  },
+} as const
+
+/** Added to the instructions for the annotation request. */
+export const ANNOTATE_SYSTEM = `This request is for the move-by-move walkthrough. Call annotate_game once, with one comment for each ply you are asked about and no others.
+- Each comment is one or two sentences, under 45 words, said to the player as "you" (the opponent's moves are "your opponent's").
+- Say what the move did and why it matters, using the facts given for that ply and the game record: the material, the ideas (fork, pin, discovered check, back rank and so on), the engine's choice and the evaluation.
+- Name a move only if it is the move played, the engine's choice, or the reply listed in the record. Write moves with their number ("5. Nc6+", "4... Qe7"). No other moves, no new analysis.
+- If the facts for a ply are thin, keep the comment short rather than invent a reason.`
 
 export const COACH_SYSTEM = `You are the chess coach. A player has just had a game reviewed by Stockfish and wants to understand it. You explain chess the way a good club coach does: concretely, in terms of pieces and squares, at the player's level.
 

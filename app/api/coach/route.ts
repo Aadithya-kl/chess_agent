@@ -11,7 +11,7 @@
  * With several set they are tried in that order, model by model, so one allowance running out falls through to the next.
  * Model names change often: without an explicit model the route asks the provider what it serves and picks from that.
  */
-import { COACH_SYSTEM, COACH_TOOLS, LIMITS, type CoachError, type CoachMessage, type CoachRequest, type CoachResponse, type ToolCall } from '@/lib/coach/protocol'
+import { ANNOTATE_SYSTEM, ANNOTATE_TOOL, COACH_SYSTEM, COACH_TOOLS, LIMITS, type CoachError, type CoachMessage, type CoachRequest, type CoachResponse, type ToolCall } from '@/lib/coach/protocol'
 import { crossSite, limiter, visitor } from '@/lib/coach/guard'
 import { speechProviders } from '@/lib/coach/speech-server'
 
@@ -72,7 +72,7 @@ const fail = (status: number, error: CoachError['error'], detail: string) => Res
 /** Only the fields the coach uses reach the provider; anything else in the body is dropped. */
 function clean(body: unknown): CoachRequest | string {
   if (!body || typeof body !== 'object') return 'Body must be a JSON object.'
-  const { context, messages, final } = body as Record<string, unknown>
+  const { context, messages, final, task } = body as Record<string, unknown>
   if (typeof context !== 'string' || !context.trim() || context.length > LIMITS.context) return 'Missing or oversized game record.'
   if (!Array.isArray(messages) || !messages.length || messages.length > LIMITS.messages) return 'Missing or too many messages.'
   const out: CoachMessage[] = []
@@ -92,7 +92,7 @@ function clean(body: unknown): CoachRequest | string {
   }
   if (total > LIMITS.totalChars) return 'The conversation is too long. Start a new one.'
   if (out[0].role !== 'user') return 'The conversation must start with a question.'
-  return { context, messages: out, final: final === true }
+  return { context, messages: out, final: final === true, ...(task === 'annotate' ? { task: 'annotate' as const } : {}) }
 }
 
 /**
@@ -154,11 +154,12 @@ async function callProvider(provider: Provider, model: string, request: CoachReq
       signal: abort.signal,
       body: JSON.stringify({
         model,
-        messages: [{ role: 'system', content: `${COACH_SYSTEM}\n\n=== GAME RECORD ===\n${request.context}` }, ...messagesFor(provider.name, request.messages)],
-        ...(request.final ? {} : { tools: COACH_TOOLS, tool_choice: 'auto' }),
+        messages: [{ role: 'system', content: `${COACH_SYSTEM}${request.task === 'annotate' ? `\n\n${ANNOTATE_SYSTEM}` : ''}\n\n=== GAME RECORD ===\n${request.context}` }, ...messagesFor(provider.name, request.messages)],
+        ...(request.task === 'annotate' ? { tools: [ANNOTATE_TOOL], tool_choice: 'required' } : request.final ? {} : { tools: COACH_TOOLS, tool_choice: 'auto' }),
         temperature: 0.3,
-        // Counted against a tokens-per-minute allowance before a word is written, so no larger than an answer needs.
-        max_tokens: 1200,
+        // Counted against a tokens-per-minute allowance before a word is written, so no larger than an answer needs
+        // (the walkthrough's comments for a whole game need more room than one answer).
+        max_tokens: request.task === 'annotate' ? 2000 : 1200,
         stream: true,
       }),
     })

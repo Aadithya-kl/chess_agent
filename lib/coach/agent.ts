@@ -13,7 +13,8 @@ import type { EngineLine } from '@/lib/engine/stockfish-engine'
 import type { Review } from '@/lib/review/review'
 import { naturalMove } from '@/lib/voice/spoken'
 import { buildContext, moveFact, moveLabel } from './context'
-import { demoFinished, showDemo, type Demo } from './demo'
+import { demoFinished, showDemo, useDemo, type Demo } from './demo'
+import { allowedMoves, annotationPlies, annotationTask, checkAnnotations, type Annotation } from './annotate'
 import { prepare as prepareVoice, say, stopVoice, useVoice } from './voice'
 import { playerHistory, useMemory } from './memory'
 import { LIMITS, type CoachError, type CoachMessage, type CoachResponse } from './protocol'
@@ -34,9 +35,11 @@ type CoachState = {
   error: string | null
   /** Whether the server has a model key: null until asked. */
   configured: boolean | null
+  /** Where each question was asked, by the index of the question in `messages`: the chat labels it, and the label steps the board there. */
+  asked: Record<number, { ply: number | null; label: string }>
 }
 
-const empty = { key: '', messages: [] as CoachMessage[], demos: {} as Record<number, Demo[]>, opened: false, status: 'idle' as const, activity: null, error: null }
+const empty = { key: '', messages: [] as CoachMessage[], demos: {} as Record<number, Demo[]>, opened: false, status: 'idle' as const, activity: null, error: null, asked: {} as CoachState['asked'] }
 export const useCoach = create<CoachState>(() => ({ ...empty, configured: null }))
 
 /** What the coach is asked when the Coach tab opens on a freshly reviewed game. The player does not see the request, only the answer. */
@@ -75,6 +78,11 @@ export function preparePlan(review: Review, human: 'w' | 'b', viewPly: number | 
   const plan: Array<{ ply: number; when: 'before' | 'after' }> = plies.map(ply => ({ ply, when: 'before' as const }))
   // Nothing to punish when the move ended the game.
   if (worst && worst.ply < review.moves.length) plan.splice(plies.indexOf(worst.ply) + 1, 0, { ply: worst.ply, when: 'after' })
+  // The move the player is asking about (walkthrough, chat, Explain): before and after it, first, whatever it cost.
+  if (viewPly !== null && viewPly > 0 && viewPly <= review.moves.length) {
+    const asked = [{ ply: viewPly, when: 'before' as const }, ...(viewPly < review.moves.length ? [{ ply: viewPly, when: 'after' as const }] : [])]
+    return [...asked, ...plan.filter(p => !asked.some(a => a.ply === p.ply && a.when === p.when))].slice(0, 5)
+  }
   return plan
 }
 
@@ -125,8 +133,8 @@ export async function checkCoach() {
 
 export function resetCoach() { turn++; stopVoice(); useCoach.setState({ ...empty }) }
 
-async function callModel(context: string, messages: CoachMessage[], final: boolean) {
-  const res = await fetch('/api/coach', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ context, messages, final }) })
+async function callModel(context: string, messages: CoachMessage[], final: boolean, task?: 'annotate') {
+  const res = await fetch('/api/coach', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ context, messages, final, ...(task ? { task } : {}) }) })
   const body = await res.json().catch(() => null) as CoachResponse | CoachError | null
   if (!res.ok || !body || 'error' in body) {
     if (body && 'error' in body && body.error === 'not_configured') useCoach.setState({ configured: false })
@@ -153,22 +161,53 @@ export async function openCoach() {
   await askCoach(DEBRIEF_REQUEST, { opening: true })
 }
 
-export async function askCoach(question: string, options: { opening?: boolean } = {}) {
+/** The game record's fixed part for the game on the board (the analysed positions are added per request). */
+function recordBase(key: string) {
+  const game = useGame.getState()
+  const opponentName = game.players[game.human === 'w' ? 'black' : 'white']
+  return {
+    human: game.human, result: game.result, viewPly: game.viewPly,
+    opponent: opponentName ? { name: opponentName } : undefined,
+    startFen: game.startFen === new Chess().fen() ? undefined : game.startFen,
+    history: playerHistory(useMemory.getState(), key),
+    moves: game.history,
+  }
+}
+
+/**
+ * The walkthrough's comments from the model: ONE request for the whole game, through the annotate_game tool, for the
+ * moves that matter (lib/coach/annotate.ts). Every comment is checked before it is used; the rest keep their
+ * rule-based comment. Null when the game changed meanwhile.
+ */
+export async function annotateGame(): Promise<{ comments: Annotation[]; dropped: string[] } | null> {
+  const game = useGame.getState(), review = game.review.review
+  if (!review) return null
+  const key = coachGameKey()
+  const plies = annotationPlies(review, game.human)
+  if (!plies.length) return { comments: [], dropped: [] }
+  const isStale = () => coachGameKey() !== key
+  const host: ToolHost = { analyze: (fen, lines) => cachedAnalysis(key, fen, lines, isStale), analyzed: new Map() }
+  const toolGame = { startFen: game.startFen, history: game.history }
+  const analysed = await prepare(review, toolGame, host, game.human, null).catch(() => [] as string[])
+  if (isStale()) return null
+  const context = buildContext({ ...recordBase(key), viewPly: null, analysed }, review).slice(0, LIMITS.context)
+  const message = await callModel(context, [{ role: 'user', content: annotationTask(review, game.history, game.human, plies) }], false, 'annotate')
+  if (isStale()) return null
+  const call = message.tool_calls?.find(c => c.function.name === 'annotate_game')
+  let args: unknown = null
+  try { args = JSON.parse(call?.function.arguments || 'null') } catch { /* nothing usable */ }
+  const { kept, dropped } = checkAnnotations(args, plies, ply => allowedMoves(review, game.history, ply, host.analyzed))
+  return { comments: kept, dropped }
+}
+
+export async function askCoach(question: string, options: { opening?: boolean; about?: { ply: number | null; label: string } } = {}) {
   const text = options.opening ? question : question.trim().slice(0, LIMITS.question)
   const review = useGame.getState().review
   if (!text || useCoach.getState().status === 'thinking' || review.status !== 'done' || !review.review) return
   const game = useGame.getState()
   const key = coachGameKey()
   if (useCoach.getState().key !== key) useCoach.setState({ ...empty, key, opened: !!options.opening })
-  const opponentName = game.players[game.human === 'w' ? 'black' : 'white']
-  const memory = useMemory.getState()
-  const record = {
-    human: game.human, result: game.result, viewPly: game.viewPly,
-    opponent: opponentName ? { name: opponentName } : undefined,
-    startFen: game.startFen === new Chess().fen() ? undefined : game.startFen,
-    history: playerHistory(memory, key),
-    moves: game.history,
-  }
+  const record = recordBase(key)
   const reviewed = review.review
   const toolGame = { startFen: game.startFen, history: game.history }
   const mine = ++turn
@@ -176,6 +215,10 @@ export async function askCoach(question: string, options: { opening?: boolean } 
   const add = (message: CoachMessage) => { if (!isStale()) useCoach.setState(s => ({ messages: [...s.messages, message] })) }
   add({ role: 'user', content: text })
   const asked = useCoach.getState().messages.length
+  if (options.about && !isStale()) useCoach.setState(s => ({ asked: { ...s.asked, [asked - 1]: options.about! } }))
+  // A coach's line on the board: questions about "here" mean that position, so it is analysed and described too.
+  const lesson = useDemo.getState()
+  const onLine = lesson.demo && lesson.step > 0 ? { ply: lesson.demo.basePly, when: 'after' as const, line: lesson.demo.line.slice(0, lesson.step) } : null
   const shown: Demo[] = []
   const analyzed = new Map<string, string[][]>()
   const host: ToolHost = {
@@ -189,6 +232,11 @@ export async function askCoach(question: string, options: { opening?: boolean } 
   try {
     // Stockfish first, here, so the model can teach and answer in a single request.
     const analysed = await prepare(reviewed, toolGame, host, game.human, game.viewPly).catch(() => [] as string[])
+    if (onLine) {
+      const text = await runTool(toolGame, host, 'engine_analysis', JSON.stringify(onLine)).catch(() => '')
+      if (text.includes('Stockfish, best move first')) analysed.unshift(`ON THE BOARD NOW: the coach's line, not a position of the game: after ply ${onLine.ply} with the moves ${onLine.line.join(' ')}. When the player says "here" or "this position", they mean this one: in tools use ply ${onLine.ply}, when "after", line ${JSON.stringify(onLine.line)}.
+${text}`)
+    }
     if (isStale()) throw new StaleTurn()
     const context = buildContext({ ...record, analysed }, reviewed).slice(0, LIMITS.context)
     useCoach.setState({ activity: null })
