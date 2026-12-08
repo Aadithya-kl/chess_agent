@@ -32,7 +32,8 @@ The coach is therefore an **agent**:
 ```mermaid
 flowchart LR
   subgraph Browser
-    UI["Page: board, moves, coach panel<br/>app/page.tsx, components/"]
+    UI["Page: loader, board, walkthrough,<br/>moves and graph, chat panel"]
+    WK["Walkthrough<br/>lib/coach/walkthrough.ts, annotate.ts"]
     ST[(Game store<br/>lib/game/store.ts)]
     RV["Engine review<br/>lib/review/"]
     AG["Agent loop<br/>lib/coach/agent.ts + turn.ts"]
@@ -53,6 +54,8 @@ flowchart LR
 
   UI --> ST
   ST --> RV --> SF
+  UI --> WK
+  WK --> AG
   UI --> AG
   RV --> CTX
   MEM --> CTX
@@ -72,7 +75,10 @@ The split is deliberate. The **server routes** hold only what must stay secret o
 
 | Part | File | Role |
 | --- | --- | --- |
-| Page | `app/page.tsx`, `components/` | Game loader (sample, PGN, board), board, move list with grades, review, coach panel |
+| Page | `app/page.tsx`, `components/` | Loader (upload a .pgn, samples, paste, play on the board), board with grade marks, engine arrow and evaluation bar, walkthrough, move list with the evaluation graph, chat panel |
+| PGN files | `lib/game/pgn.ts` | Reading a PGN, and guessing the player's colour from its White and Black names |
+| Walkthrough | `lib/coach/walkthrough.ts`, `lib/coach/annotate.ts` | Rule-based comment for every move; one `annotate_game` request for the moves that matter, checked; autoplay; the debrief at the end |
+| What-if | `lib/coach/whatif.ts` | Finds the move a "what if I had played…?" question proposes, so it is tested with Stockfish before the model is asked |
 | Game store | `lib/game/store.ts` | The game, the player's colour, the position shown, the review |
 | Review | `lib/review/analyzer.ts`, `lib/review/review.ts` | Stockfish over every position; each move graded by the winning chance it lost |
 | Agent | `lib/coach/agent.ts` | Prepares engine analysis, builds the record, runs the turn, speaks the answer, falls back to an engine-only debrief |
@@ -84,18 +90,45 @@ The split is deliberate. The **server routes** hold only what must stay secret o
 | Route | `app/api/coach/route.ts` | One model call per request, streamed, with provider failover |
 | Guard | `lib/coach/guard.ts` | Same-origin check; 90 model calls and 300 speech calls per visitor per 10 minutes |
 | Memory | `lib/coach/memory.ts` | Notes per game and the coach's own notes, kept in the browser |
-| Voice | `lib/coach/voice.ts`, `lib/coach/speakable.ts`, `app/api/coach/speech/route.ts` | Neural voice from the server, the browser's voice as fallback, notation turned into words |
+| Voice | `lib/coach/voice.ts`, `lib/coach/speakable.ts`, `app/api/coach/speech/route.ts` | Walkthrough comments in the browser's voice (free, instant); the debrief and answers in the neural voice from the server, with the browser's voice as fallback; notation turned into words; one mute button for both |
 
-## 4. Workflow of one coach turn
+## 4. Workflow
 
-The opening debrief, which the coach gives by itself as soon as a game has been reviewed, runs like this. A follow-up question runs the same way.
+### 4.1 The guided review of a whole game
 
-1. **Review.** The player loads a game and presses **Review**. Stockfish searches every position in the browser (depth 14, at most 1.5 s per position, two lines). `reviewGame()` grades each move by the winning chance it lost (best, excellent, good, inaccuracy, mistake, blunder…) and tags patterns such as `hung`, `allowed-mate`, `missed-mate`, `allowed-tactic` and `threw-win`.
+1. **Load.** The player uploads a `.pgn` file (or picks a sample, pastes a PGN, or plays the moves on the board). For a PGN, the player's colour is guessed from the White and Black names: a side named "Guest", "You" or "Me", the side that is not a computer, or a name the player confirmed before. The player can change it.
+2. **Review, by itself.** Stockfish reviews the game in the browser (step 1 of 4.2).
+3. **A comment for every move, at once, with no model request.** `ruleComment()` builds one or two sentences per move from what is already known: the grade, what the move did in material, the ideas the rules find in it (an attack, a fork, a discovered check…), the opening name for book moves, and, for mistakes, the engine's punishing reply and better move. Example: "4... Nf6 is a blunder. It allows 5. Nc6+, which attacks the queen on d8 and uncovers the queen on e2: discovered check. 4... Qe7 was better: it attacks the knight on e5."
+4. **One model request for the whole game.** The moves that matter (the player's inaccuracies, mistakes and blunders, great moves, the opponent's big errors and the turning points; at most 12) are offered to the model in a single request. The only tool in it is `annotate_game`, which the model must call, giving one comment per offered move.
+5. **Every model comment is checked before it is shown.** The ply must be one that was offered. Every move the comment names must be the move played, the engine's choice, the engine's reply, the next move, or in the engine's lines for that position. A comment that fails keeps the rule-based one. In testing, the comments for the Stafford trap all passed: "You took the queen with 7. Bxd8, but you missed 7... Bxf2+, attacking your king and starting a mating net."
+6. **Autoplay.** The board steps through the game from move 1. Each move shows:
+   - its grade mark on the board, and an arrow for the engine's better move when the move was not the best;
+   - the evaluation bar and the graph.
+
+   Each comment is said in the browser's voice (free and instant), or held long enough to read when the voice is off, and then the next move comes. Autoplay pauses while a lesson plays, while the player types in the chat, or while the coach answers. The arrow keys, Home, End and the space bar control it.
+7. **Debrief at the end.** At the last move, the coach's debrief runs as one coach turn (4.2), with its lesson on the board and the neural voice.
+
+**Request budget per game:**
+- 1 request for the walkthrough comments;
+- 1 to 2 for the debrief;
+- then 1 (sometimes 2) per Explain or chat question.
+
+A comment per move never costs a request.
+
+### 4.2 One coach turn
+
+The debrief, an **Explain** on a move, and a question in the chat panel each run as one coach turn:
+
+1. **Review.** When a game is loaded, Stockfish reviews it by itself. Stockfish searches every position in the browser (depth 14, at most 1.5 s per position, two lines). `reviewGame()` grades each move by the winning chance it lost (best, excellent, good, inaccuracy, mistake, blunder…) and tags patterns such as `hung`, `allowed-mate`, `missed-mate`, `allowed-tactic` and `threw-win`.
 2. **Prepare.** Before the model is asked anything, the agent runs `engine_analysis` itself on the positions that matter:
    - the position **before** each of the player's two costliest moves, and before the move being looked at if it cost something (what was better);
    - the position **after** the costliest move (how it was punished).
 
-   Each analysis gives Stockfish's three best lines at depth 16, the material after each line, and the ideas along each line, for example "5. Nc6+ attacks the queen on d8 and uncovers the queen on e2: discovered check". Results are cached per game.
+   - for a question or an Explain, the position **before and after the move being asked about** comes first;
+   - if a coach's line is on the board, its current position too, marked "ON THE BOARD NOW";
+   - for a "what if I had played X?" question, X is found in the question (`whatIfMove`), checked to be legal there, and analysed from that position, marked "WHAT-IF ALREADY ANALYSED".
+
+   Each analysis gives Stockfish's three best lines at depth 16, the material after each line, and the ideas along each line, for example "5. Nc6+ attacks the queen on d8 and uncovers the queen on e2: discovered check". Results are cached per game. With all of this in the record, the model can usually answer in one request.
 3. **Build the record.** `buildContext()` writes the game record. It contains:
    - who played, the result, accuracy, and the review's lessons;
    - the player's **costliest move, named explicitly**, with the instruction to explain that move and not a later move that only finished what it started;
@@ -114,10 +147,10 @@ The opening debrief, which the coach gives by itself as soon as a game has been 
 7. **Lesson checks** (`show_on_board`):
    - If the starting position has not been analysed in this turn, it is analysed now. The lesson is **not shown**: the analysis is handed back with "write the lesson from these facts and call again".
    - If the lesson's first move is not one of Stockfish's top moves there, the lesson is **refused**, and the reply lists the moves that are.
-   - If the lesson is only one move long, or leaves the engine's line, it is replaced by three or four moves of the matching Stockfish line.
+   - If the lesson is only one move long, leaves the engine's line, or has a wrong step after a correct first move, it is replaced by three or four moves of the matching Stockfish line.
 8. **One request per turn.** A successful `show_on_board` call that carries a written `answer` ends the turn at once, with no second model call. Because step 2 ran beforehand, a debrief usually takes a single model request.
 9. **Limits.** At most six model calls per turn. The sixth is made without tools, so a turn always ends with an answer.
-10. **Output.** The answer appears in the coach panel, and move numbers such as `7. Nxg5` become links to the board. The lesson plays on the board, which is read-only and marked "Coach's line": the introduction is spoken, then the moves play. Answers up to 700 characters are read aloud once the lesson has finished.
+10. **Output.** The debrief appears in the walkthrough at the last move, and Explain answers and chat answers appear in the chat panel, each question labelled with the move it was asked at. In all of them, move numbers such as `7. Nxg5` are links to the board. The lesson plays on the board, which is read-only and marked "Coach's line": the introduction is spoken, then the moves play. Answers up to 700 characters are read aloud once the lesson has finished.
 11. **Fallback.** If no model can be reached for the debrief, the agent builds one from the engine review alone: the costliest move, what it did, Stockfish's better line on the board, the review's first lesson, and a note that the AI coach is busy.
 
 ## 5. Tools
@@ -128,6 +161,7 @@ The opening debrief, which the coach gives by itself as soon as a game has been 
 | `engine_analysis` | The same facts, plus Stockfish's three best lines with evaluation, the material after each line, and the ideas along each line | Why a move was bad (the position after it), what was better (the position before it), whether a what-if works (`line`) |
 | `show_on_board` | Puts a lesson on the board (position, spoken intro, moves) and carries the written answer | Correcting a mistake, or showing how it gets punished |
 | `remember_about_player` | Saves one lasting observation about the player | A habit the history does not mention yet; at most once per game |
+| `annotate_game` | Only in the walkthrough request, and the only tool there: the comment for each offered move, all in one call. The comments are checked by the app before use (4.1) | The walkthrough's comments on the moves that matter |
 
 Positions are addressed as `ply` (1 = White's first move) plus `when: "before" | "after"`, with an optional what-if `line` of moves. Illegal moves come back as text listing the legal moves, so the model can correct itself.
 
@@ -236,12 +270,14 @@ Themes covered: hung piece, missed and allowed fork, missed and allowed mate, ba
   - `pnpm install`;
   - copy `.env.example` to `.env.local` and add a Gemini and/or a Groq key;
   - `pnpm dev` starts it;
-  - `pnpm test` runs the 105 unit tests, and `pnpm build` checks the production build.
-- **Using it:** open the site, and a sample game is already loaded. Press **Review**: Stockfish grades the moves, then the coach gives its debrief and plays the correction on the board. Ask follow-ups with the buttons or by typing. Other games can be loaded as a sample, a pasted PGN (choosing which colour you played), or moves played for both sides on the board.
+  - `pnpm test` runs the unit tests (125), and `pnpm build` checks the production build.
+- **Using it:** open the site and upload a `.pgn` file, or keep the sample game that opens with the page. The review and the walkthrough start by themselves; at the end comes the debrief. **Explain** on any move, or **Ask the coach**, opens the chat panel for questions about the position on the board.
 
 ## 11. Known limitations
 
 - **Explanations are better, but not always deep.** About half to two thirds of the evaluation games get a fully right explanation. The rest have the right moves with a generic or partly wrong reason (see the evaluation).
+- **Explanations of single moves can slip on details.** An Explain answer once guessed at the idea behind a move, and once said "the knight checks" where the check was discovered from the queen. Lessons and named moves are engine-checked, but not every sentence of a free-text answer.
+- **A chat answer can take 10 to 30 seconds.** Stockfish first analyses up to six positions in the browser (before and after the move asked about, the costliest moves, any what-if move), so that the model can answer in one request.
 - **Long answers are less reliable.** The engine checks cover lessons and the moves they teach, not every sentence of a long walkthrough.
 - **Free-tier limits.** Model and speech allowances are small and change. The voice starts 3 to 5 s after the text, and when every model is busy the coach falls back to an engine-only debrief.
 - **Memory is per browser.** The player history lives in localStorage, so it does not follow the player to another device.

@@ -2,7 +2,7 @@
 
 **An agentic AI chess coach grounded in Stockfish.** Final project for CDS405 Agentic AI & Autonomous Intelligence (instructor: Kartavya Sathish Sonar). K. L. Aadithya, PRN 230200017. Solo project.
 
-You load a chess game and Stockfish reviews it in your browser. Then a language-model agent explains your mistakes: which move decided the game, what you should have played, and why. It plays the correction on the board, speaks, and answers follow-up questions.
+You upload a chess game and Stockfish reviews it in your browser. The coach, a language-model agent called Vega, then walks you through it move by move. It explains which move decided the game, what you should have played, and why, plays the correction on the board, and answers your doubts about any position.
 
 The agent is not trusted to calculate chess. Every claim has to come from the engine review or from a tool:
 - position facts and tactical ideas found by the rules,
@@ -17,18 +17,17 @@ It also remembers the player across games.
 
 ## Try it in two minutes
 
-1. Open the live link. A sample game is already loaded: the Petrov trap, where you played Black.
-2. Press **Review**. Stockfish grades every move in your browser, which takes a few seconds.
-3. The coach gives its debrief within a few seconds:
-   - the move that decided the game, with the idea behind it (here, a discovered check that wins the queen);
-   - a better move, played out on the board, which is marked "Coach's line";
-   - one thing to practise.
+1. **Load a game.** Open https://chessagent.vercel.app and drop a `.pgn` file on **Upload PGN**, or click it to choose the file. The app guesses which colour you played from the file's White and Black names, and you can change it. You can also keep the sample game that opens with the page (the Petrov trap; you are Black), pick another under **Samples**, paste a PGN, or play the moves on the board.
+2. **Watch the walkthrough.** Stockfish reviews the game in your browser, then the coach, **Vega**, walks through it move by move:
+   - each move's grade ("4... Nf6 is a blunder") and the evaluation, with one or two sentences about it;
+   - a grade mark on the board, and an arrow for the engine's better move;
+   - an evaluation bar beside the board, and a graph under the move list with the key moments.
 
-   It reads the answer aloud; the speaker button mutes it. **Back to the game** returns the board.
-4. Ask a follow-up, with the buttons ("My biggest mistake", "Show me the fix") or by typing a question such as "Why was 4... Nf6 bad?". Move numbers in answers are links to the board.
-5. Try another sample (a fork, a pin and mate, a back-rank mate, a bad trade). Or paste your own PGN and say which colour you played, or play moves for both sides on the board with **Play on the board**.
+   It plays by itself. Use ⏮ ◀ ⏯ ▶ ⏭ or the arrow keys to step, and the space bar to pause.
+3. **Get the debrief.** At the last move Vega gives its debrief: the move that decided the game, the better line played on the board ("Coach's line"), and what to practise.
+4. **Ask a doubt.** Press **Explain** on any move, or **Ask the coach** to open the chat at the side, and type a question about the position on the board, for example "Why is this bad?" or "What if I had played Qe7 here?". The chat says which position you are asking about. Each question is labelled with its move, and clicking the label takes the board back there.
 
-No account is needed. If the free model allowance is used up for the moment, the coach still gives a debrief built from the engine review alone, and says so.
+No account is needed. The speaker button mutes the voice. If the free model allowance is used up for the moment, the walkthrough keeps its instant notes and the coach says it is busy.
 
 ## Run it locally
 
@@ -38,7 +37,7 @@ Needs Node 22.18 or newer and pnpm.
 pnpm install
 cp .env.example .env.local   # then add GEMINI_API_KEY and/or GROQ_API_KEY
 pnpm dev                     # http://localhost:3000
-pnpm test                    # unit tests (105)
+pnpm test                    # unit tests
 pnpm build                   # production build
 ```
 
@@ -80,14 +79,15 @@ Two runs of the same code differ by 2 to 4 games, so the gain is roughly +5, not
 ## Project layout
 
 ```
-app/page.tsx                 the page: board, moves and review, coach
+app/page.tsx                 the page: loader, board, walkthrough, moves and graph, chat panel
 app/api/coach/route.ts       one model call per request (keys, instructions, tool list, failover)
 app/api/coach/speech/route.ts  the coach's voice
-components/                  board, game loader, moves panel, coach panel
-lib/coach/                   the agent: turn loop, tools, game record, chess facts and ideas, memory, voice, board lessons
+components/                  board (marks, arrow, evaluation bar), loader (upload), walkthrough, moves panel, chat
+lib/coach/                   the agent: turn loop, tools, game record, chess facts and ideas, walkthrough comments
+                             (annotate.ts), what-if questions, memory, voice, board lessons
 lib/review/                  Stockfish over every position, move grading
 lib/engine/                  the Stockfish Web Worker wrapper
-lib/game/                    the app's store, sample games, PGN loading
+lib/game/                    the app's store, sample games, PGN files and the colour guess
 public/stockfish/            Stockfish.js 19 lite (WebAssembly) and its licence
 eval/coach/                  the evaluation set, scorer and results
 ```
