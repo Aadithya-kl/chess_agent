@@ -74,7 +74,7 @@ Options, set as environment variables for one run: `EVAL_REPEAT` (runs, default 
 - before the chess-idea detection: 12 and 10 of 26;
 - after it: 18 and 14 of 26.
 
-Two runs of the same code differ by 2 to 4 games, so the gain is roughly +5, not exact. Details and what is still weak are in the documentation, section 9.
+The standalone app, in its final form, scored 17 of 26 in one run. Two runs of the same code differ by 2 to 4 games, so the gain is roughly +5, not exact. Details and what is still weak are in the documentation, section 9.
 
 ## Project layout
 

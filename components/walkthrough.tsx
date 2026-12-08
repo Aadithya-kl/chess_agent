@@ -89,7 +89,7 @@ export function Walkthrough({ onExplain }: { onExplain: () => void }) {
       <CoachAvatar size={44} />
       <div>
         <b className="walk-name">{COACH_NAME}</b>
-        <span className="muted walk-status">{!review ? (game.review.status === 'running' ? 'Stockfish is reviewing the game…' : 'Waiting for a game') : walk.annotating === 'running' ? 'Writing notes on the key moves…' : walk.annotating === 'failed' ? 'Quick notes only for now: the AI coach is busy' : 'Your coach'}</span>
+        <span className="muted walk-status">{!review ? (game.review.status === 'running' ? 'Stockfish is reviewing the game…' : 'Waiting for a game') : walk.annotating === 'running' ? 'Writing notes on the key moves…' : walk.annotating === 'failed' ? (coach.configured === false ? 'Notes from the rules only: the AI coach is not switched on here' : 'Quick notes only for now: the AI coach is busy') : 'Your coach'}</span>
       </div>
       {m && <span className={`walk-grade tone-${m.klass}`}>{CLASS_INFO[m.klass].label}</span>}
     </div>

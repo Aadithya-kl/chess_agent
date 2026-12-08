@@ -241,7 +241,7 @@ Themes covered: hung piece, missed and allowed fork, missed and allowed mate, ba
 | After, run 1 | 26 / 26 | 26 / 26 | 18 / 26 | **18 / 26** |
 | After, run 2 | 26 / 26 | 26 / 26 | 14 / 26 | **14 / 26** |
 
-"Before" is the coach with facts about material only. "After" adds the ideas of section 5, names the costliest move in the record, and tightens the instructions (notation for every move; no habits on a first game). These runs were made while the coach was still part of the larger app. Run again once on this standalone app (same model, 9 December 2026), it scored 26, 26, 18 and **18 / 26** on the same four checks, in line with the "after" runs (`eval/coach/results/standalone-pinned.json`).
+"Before" is the coach with facts about material only. "After" adds the ideas of section 5, names the costliest move in the record, and tightens the instructions (notation for every move; no habits on a first game). These runs were made while the coach was still part of the larger app. Run again once on this standalone app (same model, 9 December 2026), it scored 26, 26, 18 and **18 / 26** on the same four checks, in line with the "after" runs (`eval/coach/results/standalone-pinned.json`). After the walkthrough and the chat panel were added, a last run gave 25, 26, 18 and **17 / 26** (`final-pinned.json`), so those changes did not lower the scores.
 
 **How to read it.** Two runs of the same code differ by 2 to 4 games, so the gain is roughly +5 games fully right, not an exact number. What changed reliably:
 
