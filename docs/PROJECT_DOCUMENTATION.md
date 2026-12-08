@@ -6,7 +6,7 @@
 | Instructor | Kartavya Sathish Sonar |
 | Student | K. L. Aadithya, PRN 230200017 |
 | Type | Solo project |
-| Live | https://LIVE-LINK-PENDING.vercel.app |
+| Live | https://chessagent.vercel.app |
 | Code | https://github.com/Aadithya-kl/chess_agent |
 
 ## 1. Problem statement
@@ -238,8 +238,6 @@ Themes covered: hung piece, missed and allowed fork, missed and allowed mate, ba
   - `pnpm dev` starts it;
   - `pnpm test` runs the 105 unit tests, and `pnpm build` checks the production build.
 - **Using it:** open the site, and a sample game is already loaded. Press **Review**: Stockfish grades the moves, then the coach gives its debrief and plays the correction on the board. Ask follow-ups with the buttons or by typing. Other games can be loaded as a sample, a pasted PGN (choosing which colour you played), or moves played for both sides on the board.
-
-LIVE-CHECK-PENDING
 
 ## 11. Known limitations
 
