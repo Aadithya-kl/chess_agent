@@ -102,7 +102,7 @@ export function CoachPanel() {
         <p className="coach-form-line" title="What your coach has seen of your play so far"><Icon name="chart" size={13} />{form ?? 'Your coach'}</p>
         <button type="button" className={`ghost-icon coach-voice${voice.enabled ? ' on' : ''}${voice.speaking ? ' speaking' : ''}`} onClick={() => voice.setEnabled(!voice.enabled)} aria-pressed={voice.enabled} aria-label={voice.enabled ? 'Coach voice on. Turn it off' : 'Coach voice off. Turn it on'} title={voice.enabled ? 'The coach speaks. Click to mute' : 'The coach is muted. Click to let it speak'}><Icon name={voice.enabled ? 'speaker' : 'speaker-off'} size={16} /></button>
       </div>
-      {messages.length === 0 && !thinking && <p className="coach-intro">Ask about any move of this game. Step to a move on the board and ask “why was this bad?”, or pick a question below. The coach checks its answers with Stockfish.</p>}
+      {messages.length === 0 && !thinking && <p className="coach-intro">Ask about the position on the board, or pick a question below.</p>}
       {messages.map(({ m, index }) => m.role === 'user'
         ? <div key={index} className="coach-msg coach-msg--you">
             {coach.asked[index] && <button type="button" className="asked-at" onClick={() => { const at = coach.asked[index]; stopDemo(); useGame.getState().setViewPly(at.ply) }} title="Show this position on the board">at {coach.asked[index].label}</button>}

@@ -1,9 +1,10 @@
 'use client'
 /**
- * The walkthrough: the coach's comment on the move on the board, the controls, and autoplay. Each comment is said in
- * the browser's voice (or held long enough to read when muted), then the next move comes. At the end: the debrief.
+ * The review panel: the coach's bubble for the move on the board, the move list, the evaluation graph and the controls.
+ * Autoplay steps through the game, each comment said in the browser's voice (or held long enough to read when muted).
+ * At the end: the debrief. While a coach's line plays on the board, the bubble shows that line and its answer.
  */
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { gameKey, useGame } from '@/lib/game/store'
 import { CLASS_INFO } from '@/lib/review/review'
 import { gradeLine } from '@/lib/coach/annotate'
@@ -13,9 +14,10 @@ import { readingTime } from '@/lib/coach/speakable'
 import { sayBrowser, useVoice } from '@/lib/coach/voice'
 import { finishWalkthrough, setPlaying, useWalk } from '@/lib/coach/walkthrough'
 import { moveLabel } from '@/lib/coach/context'
-import { CoachAvatar, COACH_NAME } from './coach-avatar'
+import { CoachAvatar } from './coach-avatar'
 import { CoachText } from './coach-panel'
 import { Icon } from './icons'
+import { GradeMark } from './board'
 
 /** An evaluation from the mover's side ("+1.2", "M3", "-M2") turned to the player's side. */
 export function forPlayer(evalText: string, moverIsPlayer: boolean): string {
@@ -25,23 +27,21 @@ export function forPlayer(evalText: string, moverIsPlayer: boolean): string {
 
 export const explainRequest = (label: string) => `Explain ${label}: was it a good move, and what was the idea or the problem with it?`
 
-export function Walkthrough({ onExplain }: { onExplain: () => void }) {
+export function ReviewPanel({ onExplain }: { onExplain: () => void }) {
   const game = useGame()
   const walk = useWalk()
-  const demo = useDemo(s => s.demo)
+  const demo = useDemo(s => s.demo), caption = useDemo(s => s.caption), demoStep = useDemo(s => s.step)
   const coach = useCoach()
-  const voice = useVoice(s => s.enabled)
   const review = game.review.status === 'done' ? game.review.review : null
   const total = game.history.length
   const ply = game.viewPly ?? total
   const m = review && ply > 0 ? review.moves[ply - 1] : null
   const current = walk.key === gameKey(game)
   const comment = current ? walk.comments[ply] : undefined
-  const debrief = coach.key === coachGameKey() && coach.opened ? coach.messages.find((x, i) => i > 0 && x.role === 'assistant' && x.content && !('tool_calls' in x && x.tool_calls)) : undefined
-  const debriefing = coach.key === coachGameKey() && coach.status === 'thinking' && coach.opened && !debrief
-  const caption = useDemo(s => s.caption), demoStep = useDemo(s => s.step)
-  // While a coach's line is on the board, the bubble shows it with the answer it belongs to.
-  const latest = coach.key === coachGameKey() ? [...coach.messages].reverse().find(x => x.role === 'assistant' && x.content && !('tool_calls' in x && x.tool_calls)) : undefined
+  const sameCoach = coach.key === coachGameKey()
+  const debrief = sameCoach && coach.opened ? coach.messages.find((x, i) => i > 0 && x.role === 'assistant' && x.content && !('tool_calls' in x && x.tool_calls)) : undefined
+  const debriefing = sameCoach && coach.status === 'thinking' && coach.opened && !debrief
+  const latest = sameCoach ? [...coach.messages].reverse().find(x => x.role === 'assistant' && x.content && !('tool_calls' in x && x.tool_calls)) : undefined
 
   // Autoplay: say the comment (or give time to read it), then the next move. Stops while a lesson plays or the chat is busy.
   useEffect(() => {
@@ -63,9 +63,9 @@ export function Walkthrough({ onExplain }: { onExplain: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null
-      if (t && (t.closest('input, textarea, select, [contenteditable=true]'))) return
+      if (t && t.closest('input, textarea, select, [contenteditable=true]')) return
       const s = useGame.getState(), at = s.viewPly ?? s.history.length
-      const go = (p: number | null) => { e.preventDefault(); setPlaying(false); s.setViewPly(p) }
+      const go = (p: number | null) => { e.preventDefault(); setPlaying(false); stopDemo(); s.setViewPly(p) }
       if (e.key === 'ArrowRight') go(Math.min(at + 1, s.history.length))
       else if (e.key === 'ArrowLeft') go(Math.max(at - 1, 0))
       else if (e.key === 'Home') go(0)
@@ -76,7 +76,7 @@ export function Walkthrough({ onExplain }: { onExplain: () => void }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const go = (p: number | null) => { setPlaying(false); game.setViewPly(p) }
+  const go = (p: number | null) => { setPlaying(false); stopDemo(); game.setViewPly(p) }
   const explain = () => {
     if (!m) return
     const label = moveLabel(m)
@@ -84,47 +84,89 @@ export function Walkthrough({ onExplain }: { onExplain: () => void }) {
     void askCoach(explainRequest(label), { about: { ply: m.ply, label } })
   }
 
-  return <section className="card walk" aria-label="Walkthrough">
-    <div className="walk-head">
-      <CoachAvatar size={44} />
-      <div>
-        <b className="walk-name">{COACH_NAME}</b>
-        <span className="muted walk-status">{!review ? (game.review.status === 'running' ? 'Stockfish is reviewing the game…' : 'Waiting for a game') : walk.annotating === 'running' ? 'Writing notes on the key moves…' : walk.annotating === 'failed' ? (coach.configured === false ? 'Notes from the rules only: the AI coach is not switched on here' : 'Quick notes only for now: the AI coach is busy') : 'Your coach'}</span>
+  return <div className="panel-body">
+    <div className="coach-row">
+      <CoachAvatar size={56} />
+      <div className="bubble" aria-live="polite">
+        {demo ? <>
+          <p className="bubble-head"><span>{demo.title}</span></p>
+          <p className="bubble-line">{numberedLine(demo, game.startFen.split(' ')[1] !== 'b').map((san, i) => <span key={i} className={i < demoStep ? 'played' : ''}>{san} </span>)}</p>
+          {caption && <p className="bubble-text">{caption}</p>}
+          {latest?.content && <div className="bubble-text"><CoachText text={latest.content} history={game.history} /></div>}
+          <button type="button" className="link" onClick={stopDemo}>Back to the game</button>
+        </> : !review ? <p className="bubble-head">{game.review.status === 'running' ? `Reviewing… ${Math.round(game.review.progress * 100)}%` : game.review.status === 'error' ? 'The review could not run.' : 'Open a game to start.'}</p>
+        : ply === total && (debrief || debriefing) ? <>
+          <p className="bubble-head"><span>Debrief</span></p>
+          {debrief?.content ? <div className="bubble-text"><CoachText text={debrief.content} history={game.history} /></div> : <p className="bubble-text muted">Checking your key moves…</p>}
+        </> : m ? <>
+          <p className="bubble-head"><GradeMark klass={m.klass} /><span className={`tone-${m.klass}`}>{gradeLine(m).replace(/\.$/, '')}</span><b className="eval-chip">{forPlayer(m.evalAfter, m.color === game.human)}</b></p>
+          {comment?.text && <div className="bubble-text"><CoachText text={comment.text} history={game.history} /></div>}
+          <button type="button" className="link" onClick={explain} disabled={coach.status === 'thinking' || coach.configured === false}>Explain this move</button>
+        </> : <p className="bubble-head">Starting position. Press play.</p>}
       </div>
-      {m && <span className={`walk-grade tone-${m.klass}`}>{CLASS_INFO[m.klass].label}</span>}
     </div>
-    <div className="walk-bubble" aria-live="polite">
-      {demo && <>
-        <p className="walk-label">On the board · {demo.title}</p>
-        <p className="walk-lesson">{numberedLine(demo, game.startFen.split(' ')[1] !== 'b').map((san, i) => <span key={i} className={i < demoStep ? 'played' : ''}>{san}</span>)}</p>
-        {caption && <p className="coach-caption">{caption}</p>}
-        {latest?.content && <CoachText text={latest.content} history={game.history} />}
-        <button type="button" className="text-action" onClick={stopDemo}>Back to the game</button>
-      </>}
-      {!demo && <>
-      {!review && <p className="muted">{game.review.status === 'running' ? `Reviewing… ${Math.round(game.review.progress * 100)}%` : 'Load a game: the review and the walkthrough start by themselves.'}</p>}
-      {review && ply === 0 && <p>The starting position. Press play, or step through with the arrows, and I will comment on every move.</p>}
-      {review && m && <>
-        <p className="walk-line"><b className={`tone-${m.klass}`}>{gradeLine(m)}</b> <span className="muted">Evaluation for you: {forPlayer(m.evalBefore, m.color === game.human)} → {forPlayer(m.evalAfter, m.color === game.human)}</span></p>
-        {comment?.text && <div className={comment.source === 'coach' ? 'walk-text walk-text--coach' : 'walk-text'}><CoachText text={comment.text} history={game.history} /></div>}
-      </>}
-      {review && ply === total && <div className="walk-debrief">
-        {debrief?.content ? <><p className="walk-label">Debrief</p><CoachText text={debrief.content} history={game.history} /></>
-          : debriefing ? <p className="muted">{COACH_NAME} is preparing the debrief: checking your key moves with Stockfish…</p>
-          : coach.configured === false ? <p className="muted">The AI coach is not switched on here (no model key), so there is no debrief. The engine review and the notes above still work.</p>
-          : <button type="button" className="btn" onClick={() => void openCoach()}>Debrief</button>}
-      </div>}
-      </>}
+    <MoveList />
+    {review && <EvalGraph />}
+    <div className="controls">
+      <button type="button" onClick={() => go(0)} disabled={!total || ply === 0} aria-label="First move" title="First (Home)"><Icon name="skip-start" size={20} /></button>
+      <button type="button" onClick={() => go(Math.max(ply - 1, 0))} disabled={!total || ply === 0} aria-label="Previous move" title="Previous (←)"><Icon name="chevron-left" size={20} /></button>
+      <button type="button" className="controls-main" onClick={() => setPlaying(!walk.playing)} disabled={!review} aria-label={walk.playing ? 'Pause' : 'Play'} title="Play or pause (space)"><Icon name={walk.playing ? 'pause' : 'play'} size={20} /></button>
+      <button type="button" onClick={() => go(ply + 1 >= total ? null : ply + 1)} disabled={ply >= total} aria-label="Next move" title="Next (→)"><Icon name="chevron-right" size={20} /></button>
+      <button type="button" onClick={() => go(null)} disabled={ply >= total} aria-label="Last move" title="Last (End)"><Icon name="skip-end" size={20} /></button>
     </div>
-    <div className="walk-controls">
-      <button type="button" onClick={() => go(0)} disabled={!total || ply === 0} aria-label="First position" title="First (Home)"><Icon name="skip-start" /></button>
-      <button type="button" onClick={() => go(Math.max(ply - 1, 0))} disabled={!total || ply === 0} aria-label="Previous move" title="Previous (←)"><Icon name="chevron-left" /></button>
-      <button type="button" className="walk-play" onClick={() => setPlaying(!walk.playing)} disabled={!review} aria-label={walk.playing ? 'Pause' : 'Play'} title="Play or pause (space)"><Icon name={walk.playing ? 'pause' : 'play'} /></button>
-      <button type="button" onClick={() => go(ply + 1)} disabled={ply >= total} aria-label="Next move" title="Next (→)"><Icon name="chevron-right" /></button>
-      <button type="button" onClick={() => go(null)} disabled={ply >= total} aria-label="Last position" title="Last (End)"><Icon name="skip-end" /></button>
-      <span className="muted walk-count">{total ? `${ply} / ${total}` : 'No moves'}</span>
-      {m && <button type="button" className="text-action" onClick={explain} disabled={coach.status === 'thinking' || coach.configured === false} title="The coach looks at this move with Stockfish and answers in the chat">Explain</button>}
-    </div>
-    {!voice && <p className="muted walk-note">The voice is off: comments stay up long enough to read.</p>}
-  </section>
+    {review && ply === total && !debrief && !debriefing && coach.configured === true && !walk.playing && <button type="button" className="btn btn--wide" onClick={() => void openCoach()}>Debrief</button>}
+  </div>
+}
+
+/** The moves in pairs, graded once reviewed; the move on the board is highlighted and kept in view. */
+export function MoveList() {
+  const game = useGame()
+  const graded = game.review.status === 'done' ? game.review.review : null
+  const total = game.history.length, at = game.viewPly ?? total
+  const whiteFirst = game.startFen.split(' ')[1] !== 'b'
+  const list = useRef<HTMLOListElement>(null)
+  useEffect(() => { list.current?.querySelector('.mv--on')?.scrollIntoView({ block: 'nearest' }) }, [at])
+  const rows: Array<{ number: number; plies: Array<number | null> }> = []
+  for (let ply = 1; ply <= total; ply++) {
+    const white = (ply % 2 === 1) === whiteFirst
+    const number = Math.floor((ply - 1 + (whiteFirst ? 0 : 1)) / 2) + 1
+    if (white || !rows.length) rows.push({ number, plies: white ? [ply, null] : [null, ply] })
+    else rows[rows.length - 1].plies[1] = ply
+  }
+  const go = (ply: number) => { setPlaying(false); stopDemo(); game.setViewPly(ply >= total ? null : ply) }
+  return <ol className="moves" ref={list}>
+    {rows.map(row => <li key={row.number}>
+      <span className="mv-no">{row.number}</span>
+      {row.plies.map((ply, i) => {
+        if (ply === null) return <span key={i} className="mv mv--empty" />
+        const g = graded?.moves[ply - 1]
+        const shown = g && CLASS_INFO[g.klass].symbol
+        return <button key={i} type="button" className={`mv${at === ply ? ' mv--on' : ''}${g ? ` tone-${g.klass}` : ''}`} onClick={() => go(ply)} title={g ? CLASS_INFO[g.klass].label : undefined}>
+          {game.history[ply - 1].san}{shown ? <sup>{CLASS_INFO[g!.klass].symbol}</sup> : null}
+        </button>
+      })}
+    </li>)}
+  </ol>
+}
+
+/** Your winning chance over the game; the key moments are marked. Click to go to a move. */
+export function EvalGraph() {
+  const game = useGame()
+  const review = game.review.review
+  if (!review) return null
+  const n = review.graph.length - 1, W = 300, H = 56
+  const mine = (v: number) => (game.human === 'w' ? v : 100 - v)
+  const x = (ply: number) => (n ? (ply / n) * W : 0), y = (v: number) => H - (mine(v) / 100) * H
+  const points = review.graph.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')
+  const at = game.viewPly ?? n
+  const go = (ply: number) => { setPlaying(false); stopDemo(); game.setViewPly(ply >= n ? null : ply) }
+  return <div className="graph" role="img" aria-label="Your winning chance, move by move">
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" onClick={e => { const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect(); go(Math.round(((e.clientX - r.left) / r.width) * n)) }}>
+      <polygon points={`0,${H} ${points} ${W},${H}`} className="graph-area" />
+      <line x1="0" y1={H / 2} x2={W} y2={H / 2} className="graph-mid" />
+      {review.keyMoments.map(p => <line key={p} x1={x(p)} y1="0" x2={x(p)} y2={H} className={`graph-key tone-${review.moves[p - 1].klass}`} />)}
+      <line x1={x(at)} y1="0" x2={x(at)} y2={H} className="graph-now" />
+    </svg>
+    {review.keyMoments.map(p => <button key={p} type="button" className={`graph-dot tone-${review.moves[p - 1].klass}`} style={{ left: `${(p / n) * 100}%` }} onClick={() => go(p)} aria-label={`Key moment: ${moveLabel(review.moves[p - 1])}`} title={moveLabel(review.moves[p - 1])} />)}
+  </div>
 }

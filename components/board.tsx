@@ -15,6 +15,11 @@ const GLYPH: Record<string, string> = { k: '♚', q: '♛', r: '♜', b: '♝', 
 const FILES = 'abcdefgh'
 const MARK: Partial<Record<ReviewedMove['klass'], string>> = { best: '★', excellent: '✓', good: '✓', book: '≡', forced: '→' }
 
+/** A move's grade as a small round mark: "??", "?", "!", or a sign for best, good, book and forced moves. */
+export function GradeMark({ klass }: { klass: ReviewedMove['klass'] }) {
+  return <span className={`badge badge--${klass}`} title={CLASS_INFO[klass].label} aria-label={CLASS_INFO[klass].label}>{CLASS_INFO[klass].symbol || MARK[klass] || '•'}</span>
+}
+
 export function Board({ editable }: { editable: boolean }) {
   const game = useGame()
   const demo = useDemo(s => s.demo), step = useDemo(s => s.step)
@@ -40,7 +45,7 @@ export function Board({ editable }: { editable: boolean }) {
     setSelected(piece && piece.color === position.turn() ? square : null)
   }
 
-  return <div className="board-wrap">
+  return <div className="board-frame">
     <EvalBar />
     <div className={`board${demo ? ' board--lesson' : ''}`} role="grid" aria-label={demo ? `Coach's lesson: ${demo.title}` : 'Chess board'}>
       {demo && <span className="board-tag">Coach&apos;s line</span>}
@@ -50,10 +55,10 @@ export function Board({ editable }: { editable: boolean }) {
         const dark = (FILES.indexOf(file) + rank) % 2 === 0
         const classes = ['sq', dark ? 'sq--dark' : 'sq--light', last && (last.from === square || last.to === square) ? 'sq--last' : '', selected === square ? 'sq--selected' : '', targets.includes(square) ? 'sq--target' : ''].filter(Boolean).join(' ')
         return <button key={square} type="button" className={classes} onClick={() => click(square)} aria-label={`${square}${piece ? ` ${piece.color === 'w' ? 'white' : 'black'} ${piece.type}` : ''}`} tabIndex={canMove ? 0 : -1}>
-          {piece && <span className={`pc pc--${piece.color}`}>{GLYPH[piece.type]}{'︎'}</span>}
+          {piece && <span className={`pc pc--${piece.color}`} aria-hidden="true">{GLYPH[piece.type]}{'︎'}</span>}
           {f === 0 && <span className="coord coord--rank">{rank}</span>}
           {rank === ranks[7] && <span className="coord coord--file">{file}</span>}
-          {graded && graded.uci.slice(2, 4) === square && <span className={`badge badge--${graded.klass}`} title={CLASS_INFO[graded.klass].label}>{CLASS_INFO[graded.klass].symbol || MARK[graded.klass] || '•'}</span>}
+          {graded && graded.uci.slice(2, 4) === square && <span className="sq-mark"><GradeMark klass={graded.klass} /></span>}
         </button>
       }))}
       {arrow && (() => {

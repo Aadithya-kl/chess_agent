@@ -3,61 +3,72 @@ import { useEffect, useState } from 'react'
 import { Board } from '@/components/board'
 import { CoachPanel } from '@/components/coach-panel'
 import { CoachAvatar, COACH_NAME } from '@/components/coach-avatar'
-import { GameLoader, type LoadMode } from '@/components/game-loader'
-import { MovesPanel } from '@/components/moves-panel'
-import { Walkthrough } from '@/components/walkthrough'
+import { GameMenu } from '@/components/game-menu'
+import { ReviewPanel } from '@/components/walkthrough'
+import { Icon } from '@/components/icons'
+import { PlayerStrip } from '@/components/player-strip'
 import { useGame } from '@/lib/game/store'
 import { runReview } from '@/lib/game/review-run'
+import { loadPgnFile } from '@/lib/game/load'
 import { startWalkthrough } from '@/lib/coach/walkthrough'
 import { checkCoach } from '@/lib/coach/agent'
+import { useVoice } from '@/lib/coach/voice'
 
 const CHAT_KEY = 'chess-coach-chat-open'
 
 export default function Home() {
-  const [mode, setMode] = useState<LoadMode>('upload')
   const [chat, setChatState] = useState(false)
+  const [note, setNote] = useState<string | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const [full, setFull] = useState(false)
   const history = useGame(s => s.history), reviewStatus = useGame(s => s.review.status), human = useGame(s => s.human)
+  const voice = useVoice()
+
   // Is the AI coach switched on (a model key on the server)? Needed for the debrief even while the chat is hidden.
   useEffect(() => { void checkCoach() }, [])
   // The chat panel remembers whether it was left open.
   useEffect(() => { try { setChatState(localStorage.getItem(CHAT_KEY) === '1') } catch { /* private mode */ } }, [])
   const setChat = (open: boolean) => { setChatState(open); try { localStorage.setItem(CHAT_KEY, open ? '1' : '0') } catch { /* private mode */ } }
-  // A loaded game is reviewed straight away. Not while moves are being played on the board: that game is not finished.
-  useEffect(() => {
-    if (mode !== 'board' && reviewStatus === 'idle' && history.length >= 2) void runReview()
-  }, [mode, reviewStatus, history, human])
-  // A finished review starts the walkthrough at move 1.
+  // A loaded game is reviewed straight away, and a finished review starts the walkthrough at move 1.
+  useEffect(() => { if (reviewStatus === 'idle' && history.length >= 2) void runReview() }, [reviewStatus, history, human])
   useEffect(() => { if (reviewStatus === 'done') startWalkthrough() }, [reviewStatus])
+  useEffect(() => { const on = () => setFull(!!document.fullscreenElement); document.addEventListener('fullscreenchange', on); return () => document.removeEventListener('fullscreenchange', on) }, [])
+  useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(null), 6000); return () => clearTimeout(t) }, [note])
 
-  return <main className={`app${chat ? ' app--chat' : ''}`}>
-    <header className="top">
-      <div>
-        <p className="eyebrow">Agentic AI · grounded in Stockfish</p>
-        <h1>Chess Coach Agent</h1>
-        <p className="muted">Upload a game: Stockfish reviews it, then {COACH_NAME} walks you through it move by move. Ask about any position.</p>
-      </div>
-      {!chat && <button type="button" className="btn ask-toggle" onClick={() => setChat(true)}>Ask the coach</button>}
+  const toggleFull = () => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen?.().catch(() => {}) }
+  const drop = (file: File | undefined) => { setDragging(false); if (file) loadPgnFile(file).then(reason => setNote(`${file.name}: ${reason}`), e => setNote(e instanceof Error ? e.message : 'That file could not be read.')) }
+
+  return <div className={`shell${chat ? ' shell--chat' : ''}`}
+    onDragOver={e => { e.preventDefault(); setDragging(true) }} onDragLeave={e => { if (e.target === e.currentTarget) setDragging(false) }}
+    onDrop={e => { e.preventDefault(); drop(e.dataTransfer.files[0]) }}>
+    <header className="bar">
+      <span className="wordmark">Chess Coach Agent</span>
+      <span className="bar-gap" />
+      <GameMenu onLoaded={setNote} />
+      <button type="button" className="bar-btn" onClick={() => voice.setEnabled(!voice.enabled)} aria-pressed={voice.enabled} title={voice.enabled ? 'Mute the coach' : 'Let the coach speak'}><Icon name={voice.enabled ? 'speaker' : 'speaker-off'} size={18} /></button>
+      <button type="button" className="bar-btn" onClick={toggleFull} title={full ? 'Exit full screen' : 'Full screen'}><Icon name={full ? 'shrink' : 'expand'} size={18} /></button>
+      <button type="button" className={`bar-btn${chat ? ' bar-btn--on' : ''}`} onClick={() => setChat(!chat)} title="Ask the coach"><Icon name="chat" size={18} /><span className="bar-label">Ask</span></button>
     </header>
-    <div className="layout">
-      <div className="col col--board">
-        <GameLoader mode={mode} setMode={setMode} />
-        <Board editable={mode === 'board'} />
-      </div>
-      <div className="col col--side">
-        <Walkthrough onExplain={() => setChat(true)} />
-        <MovesPanel />
-      </div>
-    </div>
+    <main className="stage">
+      <section className="board-col">
+        <PlayerStrip side="opponent" />
+        <Board editable={false} />
+        <PlayerStrip side="you" />
+      </section>
+      <section className="panel" aria-label="Review">
+        <ReviewPanel onExplain={() => setChat(true)} />
+      </section>
+    </main>
+    {note && <p className="toast" role="status">{note}</p>}
+    {dragging && <div className="drop-hint">Drop the .pgn file to open it</div>}
     <aside className={`chat${chat ? ' chat--open' : ''}`} aria-label={`Ask ${COACH_NAME}`} aria-hidden={!chat}>
       <header className="chat-head">
         <CoachAvatar size={32} />
         <h2>Ask {COACH_NAME}</h2>
-        <button type="button" className="text-action" onClick={() => setChat(false)}>Hide</button>
+        <button type="button" className="bar-btn" onClick={() => setChat(false)} aria-label="Hide the chat">✕</button>
       </header>
       {chat && <CoachPanel />}
     </aside>
-    <footer className="foot muted">
-      Engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js</a> 19 (GPL-3.0, licence in <a href="/stockfish/COPYING.txt">/stockfish/COPYING.txt</a>), running in your browser. Rules: <a href="https://github.com/jhlywa/chess.js">chess.js</a> (BSD-2-Clause). The coach&apos;s words come from a language model; its chess facts come from Stockfish and the rules.
-    </footer>
-  </main>
+    <footer className="foot">Stockfish.js 19 (<a href="/stockfish/COPYING.txt">GPL-3.0</a>) · chess.js (BSD-2-Clause) · facts from the engine, words from a language model</footer>
+  </div>
 }
