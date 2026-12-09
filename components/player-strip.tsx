@@ -4,7 +4,7 @@ import { useGame } from '@/lib/game/store'
 import { savePlayerName } from '@/lib/game/load'
 import { COACH_NAME } from './coach-avatar'
 
-export function PlayerStrip({ side, coachOpponent }: { side: 'you' | 'opponent'; coachOpponent?: boolean }) {
+export function PlayerStrip({ side, coachOpponent, children }: { side: 'you' | 'opponent'; coachOpponent?: boolean; children?: React.ReactNode }) {
   const game = useGame()
   const color = side === 'you' ? game.human : game.human === 'w' ? 'b' : 'w'
   const named = game.players[color === 'w' ? 'white' : 'black']
@@ -20,5 +20,6 @@ export function PlayerStrip({ side, coachOpponent }: { side: 'you' | 'opponent';
       </select>
     </label>}
     {acc !== undefined && acc !== null && <span className="strip-acc" title="Accuracy">{acc.toFixed(1)}</span>}
+    {children}
   </div>
 }

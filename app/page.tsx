@@ -62,7 +62,9 @@ export default function Home() {
     </header>
     <main className="stage">
       <section className="board-col">
-        <PlayerStrip side="opponent" coachOpponent={playing} />
+        <PlayerStrip side="opponent" coachOpponent={playing}>
+          <button type="button" className="strip-full" onClick={toggleFull} title={full ? 'Exit full screen' : 'Full screen'} aria-label={full ? 'Exit full screen' : 'Full screen'}><Icon name={full ? 'shrink' : 'expand'} size={18} /></button>
+        </PlayerStrip>
         <Board editable={(mode === 'play' && playing) || (mode === 'review' && retryPly !== null)} movableAt={mode === 'review' && retryPly !== null ? retryPly - 1 : null}
           onMove={(from, to) => { if (mode === 'review' && retryPly !== null) void tryMove(from, to); else void playerMove(from, to) }} />
         <PlayerStrip side="you" coachOpponent={playing} />

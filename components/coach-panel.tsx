@@ -62,12 +62,8 @@ export function CoachPanel() {
   useEffect(() => { feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: 'smooth' }) }, [messages.length, thinking, coach.activity, coach.error, demo])
 
   if (!reviewed) {
-    return <div className="review-panel coach-panel">
-      <p className="review-pitch">Your <b>coach</b> explains the game in plain words: why a move was a mistake, what was better and what to practise. It works from the engine review, so the game is reviewed first.</p>
-      {review.status === 'running'
-        ? <div className="review-progress" role="progressbar" aria-valuenow={Math.round(review.progress * 100)} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${review.progress * 100}%` }} /><em>Analysing… {Math.round(review.progress * 100)}%</em></div>
-        : <button type="button" className="btn btn--gold" onClick={() => void runReview()} disabled={game.history.length < 2}>{review.status === 'error' ? 'Retry review' : 'Review this game'}</button>}
-      {game.history.length < 2 && <p className="empty-info">Play a few moves first.</p>}
+    return <div className="coach-panel chat-note">
+      <p>{review.status === 'running' ? `Reviewing the game… ${Math.round(review.progress * 100)}%` : 'Questions are about a reviewed game. Finish your game and press Review this game, or open a game from the Game menu.'}</p>
     </div>
   }
   if (coach.configured === false) {
