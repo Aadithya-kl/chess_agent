@@ -6,7 +6,7 @@
 | Instructor | Kartavya Sathish Sonar |
 | Student | K. L. Aadithya, PRN 230200017 |
 | Type | Solo project |
-| Live | https://chessagent.vercel.app |
+| Live | https://chessagent-9m4y.vercel.app |
 | Code | https://github.com/Aadithya-kl/chess_agent |
 
 ## 1. Problem statement
@@ -75,7 +75,8 @@ The split is deliberate. The **server routes** hold only what must stay secret o
 
 | Part | File | Role |
 | --- | --- | --- |
-| Page | `app/page.tsx`, `components/` | Loader (upload a .pgn, samples, paste, play on the board), board with grade marks, engine arrow and evaluation bar, walkthrough, move list with the evaluation graph, chat panel |
+| Page | `app/page.tsx`, `components/` | Top bar (Review / Play, Game menu, sound, full screen, Ask); the board between two name strips, with grade marks, the engine's arrow and the evaluation bar; one panel with the coach's bubble, the moves, the graph and the controls; the chat panel |
+| Play | `lib/game/play.ts`, `components/play-panel.tsx` | Playing the coach: Vega's moves at the chosen strength, a quick engine check and an instant comment after each of the player's moves, hint, takeback, resign |
 | PGN files | `lib/game/pgn.ts` | Reading a PGN, and guessing the player's colour from its White and Black names |
 | Walkthrough | `lib/coach/walkthrough.ts`, `lib/coach/annotate.ts` | Rule-based comment for every move; one `annotate_game` request for the moves that matter, checked; autoplay; the debrief at the end |
 | What-if | `lib/coach/whatif.ts` | Finds the move a "what if I had played…?" question proposes, so it is tested with Stockfish before the model is asked |
@@ -96,7 +97,7 @@ The split is deliberate. The **server routes** hold only what must stay secret o
 
 ### 4.1 The guided review of a whole game
 
-1. **Load.** The player uploads a `.pgn` file (or picks a sample, pastes a PGN, or plays the moves on the board). For a PGN, the player's colour is guessed from the White and Black names: a side named "Guest", "You" or "Me", the side that is not a computer, or a name the player confirmed before. The player can change it.
+1. **Load.** The player opens a game from the **Game** menu (upload a `.pgn` file, paste a PGN, or pick a sample), or drops a `.pgn` file anywhere on the page. For a PGN, the player's colour is guessed from the White and Black names: a side named "Guest", "You" or "Me", the side that is not a computer, or a name the player confirmed before. The player can change it.
 2. **Review, by itself.** Stockfish reviews the game in the browser (step 1 of 4.2).
 3. **A comment for every move, at once, with no model request.** `ruleComment()` builds one or two sentences per move from what is already known: the grade, what the move did in material, the ideas the rules find in it (an attack, a fork, a discovered check…), the opening name for book moves, and, for mistakes, the engine's punishing reply and better move. Example: "4... Nf6 is a blunder. It allows 5. Nc6+, which attacks the queen on d8 and uncovers the queen on e2: discovered check. 4... Qe7 was better: it attacks the knight on e5."
 4. **One model request for the whole game.** The moves that matter (the player's inaccuracies, mistakes and blunders, great moves, the opponent's big errors and the turning points; at most 12) are offered to the model in a single request. The only tool in it is `annotate_game`, which the model must call, giving one comment per offered move.
@@ -152,6 +153,15 @@ The debrief, an **Explain** on a move, and a question in the chat panel each run
 9. **Limits.** At most six model calls per turn. The sixth is made without tools, so a turn always ends with an answer.
 10. **Output.** The debrief appears in the walkthrough at the last move, and Explain answers and chat answers appear in the chat panel, each question labelled with the move it was asked at. In all of them, move numbers such as `7. Nxg5` are links to the board. The lesson plays on the board, which is read-only and marked "Coach's line": the introduction is spoken, then the moves play. Answers up to 700 characters are read aloud once the lesson has finished.
 11. **Fallback.** If no model can be reached for the debrief, the agent builds one from the engine review alone: the costliest move, what it did, Stockfish's better line on the board, the review's first lesson, and a note that the AI coach is busy.
+
+### 4.3 Playing the coach
+
+In **Play**, the player chooses a colour and a strength (Easy, Medium or Hard: Stockfish's Skill Level and search depth) and plays a game against Vega.
+
+- **After each of the player's moves**, the engine evaluates the new position (depth 11, about 0.7 s). The move is graded exactly as in the review, from the winning chance it lost.
+- **Vega comments at once**, through the same `ruleComment()` (4.1): the grade, what the move did, and, for a mistake, the engine's best reply ("3. Qxf7+ is a blunder. It takes a pawn. It allows 3... Kxf7, which takes the queen."). The comment is said in the browser's voice. **No model request is made while playing.**
+- **Controls:** **Hint** shows the engine's move as an arrow. **Takeback** undoes the last pair of moves. **Resign** ends the game.
+- **At the end:** **Review this game** opens the full guided review (4.1), with its one annotation request and the debrief.
 
 ## 5. Tools
 
@@ -271,7 +281,19 @@ Themes covered: hung piece, missed and allowed fork, missed and allowed mate, ba
   - copy `.env.example` to `.env.local` and add a Gemini and/or a Groq key;
   - `pnpm dev` starts it;
   - `pnpm test` runs the unit tests (125), and `pnpm build` checks the production build.
-- **Using it:** open the site and upload a `.pgn` file, or keep the sample game that opens with the page. The review and the walkthrough start by themselves; at the end comes the debrief. **Explain** on any move, or **Ask the coach**, opens the chat panel for questions about the position on the board.
+- **Using it:** open the site: a sample game is already on the board, reviewed and walked through by itself. Open your own game from the **Game** menu or by dropping a `.pgn` file on the page. **Explain this move**, or **Ask** in the top bar, opens the chat panel for questions about the position on the board. **Play** starts a game against Vega.
+
+**Live check (9 December 2026, signed out, https://chessagent-9m4y.vercel.app).** Everything below worked, with no errors in the browser:
+- the coach reported switched on;
+- a `.pgn` upload, with Black guessed because Black was "Guest";
+- the review and walkthrough started by themselves in about 4 s, and autoplay moved on;
+- the mistake showed its note and the engine's arrow;
+- Explain answered in the chat;
+- a question asked mid-game was labelled with its move;
+- the chat panel hid;
+- a game against Vega was graded move by move.
+
+The model requests were one annotation request, then one request for each answer. Gemini and Groq both answered, through the failover.
 
 ## 11. Known limitations
 

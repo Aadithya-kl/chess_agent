@@ -11,23 +11,23 @@ The agent is not trusted to calculate chess. Every claim has to come from the en
 
 It also remembers the player across games.
 
-- **Live:** https://chessagent.vercel.app
+- **Live:** https://chessagent-9m4y.vercel.app
 - **Documentation:** [docs/PROJECT_DOCUMENTATION.md](docs/PROJECT_DOCUMENTATION.md) ([PDF](docs/PROJECT_DOCUMENTATION.pdf)): architecture, agent workflow, tools, models, memory, evaluation, limitations
 - **Video script:** [docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md)
 
 ## Try it in two minutes
 
-1. **Load a game.** Open https://chessagent.vercel.app and drop a `.pgn` file on **Upload PGN**, or click it to choose the file. The app guesses which colour you played from the file's White and Black names, and you can change it. You can also keep the sample game that opens with the page (the Petrov trap; you are Black), pick another under **Samples**, paste a PGN, or play the moves on the board.
+1. **Open a game.** Open https://chessagent-9m4y.vercel.app. A sample game is already on the board. To use your own, press **Game** to upload a `.pgn` file, paste a PGN or pick a sample, or simply drop a `.pgn` file anywhere on the page. Your colour is guessed from the White and Black names, and you can change it under the board.
 2. **Watch the walkthrough.** Stockfish reviews the game in your browser, then the coach, **Vega**, walks through it move by move:
-   - each move's grade ("4... Nf6 is a blunder") and the evaluation, with one or two sentences about it;
+   - each move's grade and the evaluation, with one or two sentences about it;
    - a grade mark on the board, and an arrow for the engine's better move;
-   - an evaluation bar beside the board, and a graph under the move list with the key moments.
+   - the evaluation bar and a graph with the key moments.
 
-   It plays by itself. Use ⏮ ◀ ⏯ ▶ ⏭ or the arrow keys to step, and the space bar to pause.
-3. **Get the debrief.** At the last move Vega gives its debrief: the move that decided the game, the better line played on the board ("Coach's line"), and what to practise.
-4. **Ask a doubt.** Press **Explain** on any move, or **Ask the coach** to open the chat at the side, and type a question about the position on the board, for example "Why is this bad?" or "What if I had played Qe7 here?". The chat says which position you are asking about. Each question is labelled with its move, and clicking the label takes the board back there.
+   It plays by itself. Use the big buttons or the arrow keys to step, and the space bar to pause. At the last move comes Vega's debrief, with the better line played on the board.
+3. **Ask a doubt.** Press **Explain this move**, or **Ask** in the top bar, and type a question about the position on the board ("Why is this bad?", "What if I had played Qe7 here?").
+4. **Play the coach.** Choose **Play** in the top bar, pick your colour and Vega's strength, and play. After each of your moves Vega grades it and says what it was. You can ask for a hint, take a move back, or resign; at the end, **Review this game**.
 
-No account is needed. The speaker button mutes the voice. If the free model allowance is used up for the moment, the walkthrough keeps its instant notes and the coach says it is busy.
+No account is needed. The speaker button mutes the voice, and the full-screen button enlarges the board.
 
 ## Run it locally
 
