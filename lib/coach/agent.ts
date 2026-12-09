@@ -214,7 +214,8 @@ export async function askCoach(question: string, options: { opening?: boolean; a
   const mine = ++turn
   const isStale = () => mine !== turn || coachGameKey() !== key
   const add = (message: CoachMessage) => { if (!isStale()) useCoach.setState(s => ({ messages: [...s.messages, message] })) }
-  add({ role: 'user', content: text })
+  // The question carries the position it was asked at, so the model answers about that move and not an earlier topic.
+  add({ role: 'user', content: options.about ? `[Asked at ${options.about.label}] ${text}` : text })
   const asked = useCoach.getState().messages.length
   if (options.about && !isStale()) useCoach.setState(s => ({ asked: { ...s.asked, [asked - 1]: options.about! } }))
   // A coach's line on the board: questions about "here" mean that position, so it is analysed and described too.

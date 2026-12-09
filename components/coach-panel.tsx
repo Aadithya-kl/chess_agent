@@ -106,7 +106,7 @@ export function CoachPanel() {
       {messages.map(({ m, index }) => m.role === 'user'
         ? <div key={index} className="coach-msg coach-msg--you">
             {coach.asked[index] && <button type="button" className="asked-at" onClick={() => { const at = coach.asked[index]; stopDemo(); useGame.getState().setViewPly(at.ply) }} title="Show this position on the board">at {coach.asked[index].label}</button>}
-            <p>{m.content}</p>
+            <p>{m.content?.replace(/^\[Asked at [^\]]*\]\s*/, '')}</p>
           </div>
         : <div key={index} className="coach-msg coach-msg--coach">
             <CoachText text={m.content ?? ''} history={game.history} />
