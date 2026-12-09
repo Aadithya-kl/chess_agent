@@ -70,6 +70,7 @@ export async function playerMove(from: Square, to: Square) {
   usePlay.setState({ thinking: true, hint: null })
   await grade(mine)
   if (mine !== run) return true
+  if (gameEnd()) { usePlay.setState({ thinking: false }); announceEnd(); return true }
   await coachMove(mine)
   return true
 }
@@ -106,7 +107,7 @@ async function coachMove(mine: number) {
   if (mine !== run) return
   useGame.getState().play(uci.slice(0, 2) as Square, uci.slice(2, 4) as Square, uci[4])
   await grade(mine)
-  if (mine === run) usePlay.setState({ thinking: false })
+  if (mine === run) { usePlay.setState({ thinking: false }); announceEnd() }
 }
 
 export function hint() {
@@ -127,4 +128,29 @@ export function takeback() {
   usePlay.setState({ evals: s.evals.slice(0, ply + 1), notes, hint: null, resigned: false })
 }
 
-export function resign() { run++; stopVoice(); usePlay.setState({ resigned: true, thinking: false, hint: null }) }
+export function resign() { run++; stopVoice(); usePlay.setState({ resigned: true, thinking: false, hint: null }); announceEnd() }
+
+export type GameEnd = { title: string; detail: string; outcome: 'win' | 'loss' | 'draw' }
+/** How the game against the coach ended, in words; null while it goes on. Pure apart from reading the stores. */
+export function gameEnd(coach = 'Vega'): GameEnd | null {
+  const game = useGame.getState(), play = usePlay.getState()
+  if (!play.active) return null
+  if (play.resigned) return { title: `You resigned. ${coach} wins.`, detail: 'The game is over.', outcome: 'loss' }
+  const final = boardPosition({ startFen: game.startFen, history: game.history, viewPly: null })
+  if (final.isCheckmate()) {
+    const youWon = final.turn() !== game.human
+    return { title: youWon ? 'Checkmate. You win!' : `Checkmate. ${coach} wins.`, detail: `${youWon ? `${coach}'s` : 'Your'} king is in check and has no legal move.`, outcome: youWon ? 'win' : 'loss' }
+  }
+  if (final.isStalemate()) return { title: 'Stalemate. A draw.', detail: `${final.turn() === game.human ? 'You have' : `${coach} has`} no legal move but is not in check.`, outcome: 'draw' }
+  if (final.isThreefoldRepetition()) return { title: 'Draw by repetition.', detail: 'The same position came up three times.', outcome: 'draw' }
+  if (final.isInsufficientMaterial()) return { title: 'Draw.', detail: 'Neither side has enough pieces left to checkmate.', outcome: 'draw' }
+  if (final.isDrawByFiftyMoves()) return { title: 'Draw by the fifty-move rule.', detail: 'Fifty moves each without a capture or a pawn move.', outcome: 'draw' }
+  if (final.isDraw()) return { title: 'Draw.', detail: 'The game is drawn.', outcome: 'draw' }
+  return null
+}
+
+/** Say the result once, when the game has just ended. */
+function announceEnd() {
+  const end = gameEnd()
+  if (end) void sayBrowser(`${end.title} ${end.detail}`)
+}

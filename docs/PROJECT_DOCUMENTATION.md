@@ -161,6 +161,7 @@ In **Play**, the player chooses a colour and a strength (Easy, Medium or Hard: S
 - **After each of the player's moves**, the engine evaluates the new position (depth 11, about 0.7 s). The move is graded exactly as in the review, from the winning chance it lost.
 - **Vega comments at once**, through the same `ruleComment()` (4.1): the grade, what the move did, and, for a mistake, the engine's best reply ("3. Qxf7+ is a blunder. It takes a pawn. It allows 3... Kxf7, which takes the queen."). The comment is said in the browser's voice. **No model request is made while playing.**
 - **Controls:** **Hint** shows the engine's move as an arrow. **Takeback** undoes the last pair of moves. **Resign** ends the game.
+- **The end of the game is announced** over the board, in Vega's bubble and aloud, with its reason: checkmate ("Your king is in check and has no legal move"), stalemate, a draw by repetition, by the fifty-move rule or by insufficient material, or a resignation.
 - **At the end:** **Review this game** opens the full guided review (4.1), with its one annotation request and the debrief.
 
 ## 5. Tools

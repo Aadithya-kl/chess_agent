@@ -10,7 +10,7 @@ import type { Square } from 'chess.js'
 import { boardPosition, useGame } from '@/lib/game/store'
 import { demoPosition, useDemo } from '@/lib/coach/demo'
 import { CLASS_INFO, winPercent, type ReviewedMove } from '@/lib/review/review'
-import { usePlay } from '@/lib/game/play'
+import { gameEnd, usePlay } from '@/lib/game/play'
 
 const GLYPH: Record<string, string> = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }
 const FILES = 'abcdefgh'
@@ -55,6 +55,7 @@ export function Board({ editable, onMove }: { editable: boolean; onMove?: (from:
     <EvalBar />
     <div className={`board${demo ? ' board--lesson' : ''}`} role="grid" aria-label={demo ? `Coach's lesson: ${demo.title}` : 'Chess board'}>
       {demo && <span className="board-tag">Coach&apos;s line</span>}
+      {(() => { const end = play.active && !demo && game.viewPly === null ? gameEnd() : null; return end ? <div className={`board-result board-result--${end.outcome}`} role="status"><b>{end.title}</b><span>{end.detail}</span></div> : null })()}
       {ranks.map(rank => files.map((file, f) => {
         const square = `${file}${rank}` as Square
         const piece = position.get(square)
