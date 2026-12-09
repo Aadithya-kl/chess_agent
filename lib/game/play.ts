@@ -42,7 +42,7 @@ let run = 0
 const eng = () => (engine ??= new StockfishEngine())
 
 /** A quick evaluation of a position, enough to grade a move. */
-async function quickEval(fen: string): Promise<PositionEval> {
+export async function quickEval(fen: string): Promise<PositionEval> {
   const r = await eng().search({ fen, kind: 'analysis', go: 'go depth 11 movetime 700', fullStrength: true, multipv: 2 })
   return { score: toWhitePov(r.score ?? { cp: 0 }, fen), best: r.bestMove, second: r.second ? toWhitePov(r.second, fen) : null, secondMove: r.secondMove ?? null }
 }

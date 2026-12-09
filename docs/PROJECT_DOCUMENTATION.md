@@ -107,7 +107,13 @@ The split is deliberate. The **server routes** hold only what must stay secret o
    - the evaluation bar and the graph.
 
    Each comment is said in the browser's voice (free and instant), or held long enough to read when the voice is off, and then the next move comes. Autoplay pauses while a lesson plays, while the player types in the chat, or while the coach answers. The arrow keys, Home, End and the space bar control it.
-7. **Debrief at the end.** At the last move, the coach's debrief runs as one coach turn (4.2), with its lesson on the board and the neural voice.
+7. **Learning from the mistakes.** When the walkthrough reaches one of the player's mistakes or blunders, it stops and asks the player to find a better move on the board, from the position before the mistake (`lib/coach/retry.ts`). Each try is checked by a quick Stockfish search and judged against best play:
+   - within 5 points of winning chance of the best play: "Yes! … is as good as the engine's choice", with what it does;
+   - clearly better than the mistake: "better than what you played, but there is something stronger";
+   - otherwise: "does not fix it", with the engine's answer to the try.
+
+   After two tries a hint marks the piece to move. After three, or on "Show me", the engine's move is played on the board. "Find a better move" is also offered on any of the player's mistakes by hand. No model request is used.
+8. **Debrief at the end.** At the last move, the coach's debrief runs as one coach turn (4.2), with its lesson on the board and the neural voice.
 
 **Request budget per game:**
 - 1 request for the walkthrough comments;
@@ -160,6 +166,7 @@ In **Play**, the player chooses a colour and a strength (Easy, Medium or Hard: S
 
 - **After each of the player's moves**, the engine evaluates the new position (depth 11, about 0.7 s). The move is graded exactly as in the review, from the winning chance it lost.
 - **Vega comments at once**, through the same `ruleComment()` (4.1): the grade, what the move did, and, for a mistake, the engine's best reply ("3. Qxf7+ is a blunder. It takes a pawn. It allows 3... Kxf7, which takes the queen."). The comment is said in the browser's voice. **No model request is made while playing.**
+- **Try again:** after an inaccuracy, mistake or blunder, **Try again** takes the move back (with Vega's reply), so the player can look for a better one.
 - **Controls:** **Hint** shows the engine's move as an arrow. **Takeback** undoes the last pair of moves. **Resign** ends the game.
 - **The end of the game is announced** over the board, in Vega's bubble and aloud, with its reason: checkmate ("Your king is in check and has no legal move"), stalemate, a draw by repetition, by the fifty-move rule or by insufficient material, or a resignation.
 - **At the end:** **Review this game** opens the full guided review (4.1), with its one annotation request and the debrief.

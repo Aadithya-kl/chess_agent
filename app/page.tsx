@@ -9,6 +9,7 @@ import { Icon } from '@/components/icons'
 import { PlayerStrip } from '@/components/player-strip'
 import { PlayPanel } from '@/components/play-panel'
 import { playerMove, stopPlay, usePlay } from '@/lib/game/play'
+import { endRetry, tryMove, useRetry } from '@/lib/coach/retry'
 import { useGame } from '@/lib/game/store'
 import { runReview } from '@/lib/game/review-run'
 import { loadPgnFile } from '@/lib/game/load'
@@ -22,6 +23,7 @@ export default function Home() {
   const [mode, setModeState] = useState<'review' | 'play'>('review')
   const [chat, setChatState] = useState(false)
   const playing = usePlay(s => s.active)
+  const retryPly = useRetry(s => s.ply)
   const [note, setNote] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
   const [full, setFull] = useState(false)
@@ -35,7 +37,7 @@ export default function Home() {
   const setChat = (open: boolean) => { setChatState(open); try { localStorage.setItem(CHAT_KEY, open ? '1' : '0') } catch { /* private mode */ } }
   // In Review, a loaded game is reviewed straight away, and a finished review starts the walkthrough at move 1.
   useEffect(() => { if (mode === 'review' && reviewStatus === 'idle' && history.length >= 2) void runReview() }, [mode, reviewStatus, history, human])
-  const setMode = (m: 'review' | 'play') => { if (m === 'review') stopPlay(); setModeState(m) }
+  const setMode = (m: 'review' | 'play') => { endRetry(); if (m === 'review') stopPlay(); setModeState(m) }
   useEffect(() => { if (reviewStatus === 'done') startWalkthrough() }, [reviewStatus])
   useEffect(() => { const on = () => setFull(!!document.fullscreenElement); document.addEventListener('fullscreenchange', on); return () => document.removeEventListener('fullscreenchange', on) }, [])
   useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(null), 6000); return () => clearTimeout(t) }, [note])
@@ -61,7 +63,8 @@ export default function Home() {
     <main className="stage">
       <section className="board-col">
         <PlayerStrip side="opponent" coachOpponent={playing} />
-        <Board editable={mode === 'play' && playing} onMove={(from, to) => void playerMove(from, to)} />
+        <Board editable={(mode === 'play' && playing) || (mode === 'review' && retryPly !== null)} movableAt={mode === 'review' && retryPly !== null ? retryPly - 1 : null}
+          onMove={(from, to) => { if (mode === 'review' && retryPly !== null) void tryMove(from, to); else void playerMove(from, to) }} />
         <PlayerStrip side="you" coachOpponent={playing} />
       </section>
       <section className="panel" aria-label={mode === 'play' ? 'Play' : 'Review'}>

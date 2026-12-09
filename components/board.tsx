@@ -11,6 +11,7 @@ import { boardPosition, useGame } from '@/lib/game/store'
 import { demoPosition, useDemo } from '@/lib/coach/demo'
 import { CLASS_INFO, winPercent, type ReviewedMove } from '@/lib/review/review'
 import { gameEnd, usePlay } from '@/lib/game/play'
+import { useRetry } from '@/lib/coach/retry'
 
 const GLYPH: Record<string, string> = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }
 const FILES = 'abcdefgh'
@@ -21,14 +22,16 @@ export function GradeMark({ klass }: { klass: ReviewedMove['klass'] }) {
   return <span className={`badge badge--${klass}`} title={CLASS_INFO[klass].label} aria-label={CLASS_INFO[klass].label}>{CLASS_INFO[klass].symbol || MARK[klass] || '•'}</span>
 }
 
-export function Board({ editable, onMove }: { editable: boolean; onMove?: (from: Square, to: Square) => void }) {
+/** `movableAt`: the ply at which moves may be played when it is not the last one (finding a better move). */
+export function Board({ editable, onMove, movableAt }: { editable: boolean; onMove?: (from: Square, to: Square) => void; movableAt?: number | null }) {
   const game = useGame()
   const demo = useDemo(s => s.demo), step = useDemo(s => s.step)
   const [selected, setSelected] = useState<Square | null>(null)
   const position = demo ? demoPosition(game.startFen, game.history, demo, step) : boardPosition(game)
   const last = position.history({ verbose: true }).at(-1)
   const play = usePlay()
-  const canMove = editable && !demo && game.viewPly === null && !position.isGameOver() && (!play.active || (!play.thinking && !play.resigned && position.turn() === game.human))
+  const hintSquare = useRetry(s => s.hintSquare)
+  const canMove = editable && !demo && (game.viewPly === null || (movableAt !== undefined && movableAt !== null && game.viewPly === movableAt)) && !position.isGameOver() && (!play.active || (!play.thinking && !play.resigned && position.turn() === game.human))
   const targets = selected && canMove ? position.moves({ square: selected, verbose: true }).map(m => m.to) : []
   const flipped = game.human === 'b'
   const ranks = flipped ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1]
@@ -60,7 +63,7 @@ export function Board({ editable, onMove }: { editable: boolean; onMove?: (from:
         const square = `${file}${rank}` as Square
         const piece = position.get(square)
         const dark = (FILES.indexOf(file) + rank) % 2 === 0
-        const classes = ['sq', dark ? 'sq--dark' : 'sq--light', last && (last.from === square || last.to === square) ? 'sq--last' : '', selected === square ? 'sq--selected' : '', targets.includes(square) ? 'sq--target' : ''].filter(Boolean).join(' ')
+        const classes = ['sq', dark ? 'sq--dark' : 'sq--light', last && (last.from === square || last.to === square) ? 'sq--last' : '', selected === square ? 'sq--selected' : '', targets.includes(square) ? 'sq--target' : '', hintSquare === square && !demo ? 'sq--hint' : ''].filter(Boolean).join(' ')
         return <button key={square} type="button" className={classes} onClick={() => click(square)} aria-label={`${square}${piece ? ` ${piece.color === 'w' ? 'white' : 'black'} ${piece.type}` : ''}`} tabIndex={canMove ? 0 : -1}>
           {piece && <span className={`pc pc--${piece.color}`} aria-hidden="true">{GLYPH[piece.type]}{'︎'}</span>}
           {f === 0 && <span className="coord coord--rank">{rank}</span>}

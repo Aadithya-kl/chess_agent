@@ -18,6 +18,12 @@ import { CoachAvatar } from './coach-avatar'
 import { CoachText } from './coach-panel'
 import { Icon } from './icons'
 import { GradeMark } from './board'
+import { endRetry, showAnswer, startRetry, useRetry } from '@/lib/coach/retry'
+
+/** The player's moves worth retrying: mistakes and blunders (and inaccuracies, by hand). */
+const RETRY: string[] = ['mistake', 'blunder']
+/** Mistakes already offered for retry in autoplay, per game, so autoplay does not stop twice at the same one. */
+const offered = new Set<string>()
 
 /** An evaluation from the mover's side ("+1.2", "M3", "-M2") turned to the player's side. */
 export function forPlayer(evalText: string, moverIsPlayer: boolean): string {
@@ -41,11 +47,12 @@ export function ReviewPanel({ onExplain }: { onExplain: () => void }) {
   const sameCoach = coach.key === coachGameKey()
   const debrief = sameCoach && coach.opened ? coach.messages.find((x, i) => i > 0 && x.role === 'assistant' && x.content && !('tool_calls' in x && x.tool_calls)) : undefined
   const debriefing = sameCoach && coach.status === 'thinking' && coach.opened && !debrief
+  const retry = useRetry()
   const latest = sameCoach ? [...coach.messages].reverse().find(x => x.role === 'assistant' && x.content && !('tool_calls' in x && x.tool_calls)) : undefined
 
   // Autoplay: say the comment (or give time to read it), then the next move. Stops while a lesson plays or the chat is busy.
   useEffect(() => {
-    if (!walk.playing || walk.held || demo || !review || !current || coach.status === 'thinking') return
+    if (!walk.playing || walk.held || demo || !review || !current || coach.status === 'thinking' || useRetry.getState().ply !== null) return
     let cancelled = false
     const text = [m ? gradeLine(m) : '', useWalk.getState().comments[ply]?.text ?? ''].filter(Boolean).join(' ')
     const started = Date.now()
@@ -54,6 +61,9 @@ export function ReviewPanel({ onExplain }: { onExplain: () => void }) {
       const rest = useVoice.getState().enabled ? 500 : Math.max(0, readingTime(text) - (Date.now() - started))
       await new Promise(resolve => setTimeout(resolve, rest))
       if (cancelled || !useWalk.getState().playing) return
+      // At one of the player's mistakes, the walkthrough stops and asks the player to find a better move.
+      const id = `${gameKey(useGame.getState())}#${ply}`
+      if (m && m.color === useGame.getState().human && RETRY.includes(m.klass) && !offered.has(id)) { offered.add(id); setPlaying(false); startRetry(ply); return }
       if (ply >= total) finishWalkthrough(); else useGame.getState().setViewPly(ply + 1)
     })()
     return () => { cancelled = true }
@@ -65,7 +75,7 @@ export function ReviewPanel({ onExplain }: { onExplain: () => void }) {
       const t = e.target as HTMLElement | null
       if (t && t.closest('input, textarea, select, [contenteditable=true]')) return
       const s = useGame.getState(), at = s.viewPly ?? s.history.length
-      const go = (p: number | null) => { e.preventDefault(); setPlaying(false); stopDemo(); s.setViewPly(p) }
+      const go = (p: number | null) => { e.preventDefault(); setPlaying(false); endRetry(); stopDemo(); s.setViewPly(p) }
       if (e.key === 'ArrowRight') go(Math.min(at + 1, s.history.length))
       else if (e.key === 'ArrowLeft') go(Math.max(at - 1, 0))
       else if (e.key === 'Home') go(0)
@@ -76,7 +86,8 @@ export function ReviewPanel({ onExplain }: { onExplain: () => void }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const go = (p: number | null) => { setPlaying(false); stopDemo(); game.setViewPly(p) }
+  const go = (p: number | null) => { setPlaying(false); endRetry(); stopDemo(); game.setViewPly(p) }
+  const resume = () => { const at = retry.ply; endRetry(); if (at !== null) { game.setViewPly(at); setPlaying(true) } }
   const explain = () => {
     if (!m) return
     const label = moveLabel(m)
@@ -88,7 +99,16 @@ export function ReviewPanel({ onExplain }: { onExplain: () => void }) {
     <div className="coach-row">
       <CoachAvatar size={56} />
       <div className="bubble" aria-live="polite">
-        {demo ? <>
+        {retry.ply !== null ? <>
+          <p className="bubble-head"><span>{retry.status === 'right' ? 'Well found!' : retry.status === 'shown' ? 'The better move' : 'Find a better move'}</span></p>
+          <p className="bubble-text">{retry.message}</p>
+          <div className="bubble-actions">
+            {retry.status === 'right' || retry.status === 'shown'
+              ? <button type="button" className="chip chip--main" onClick={resume}>Continue</button>
+              : <><button type="button" className="chip" onClick={showAnswer} disabled={retry.status === 'checking'}>Show me</button>
+                <button type="button" className="chip" onClick={resume}>Skip</button></>}
+          </div>
+        </> : demo ? <>
           <p className="bubble-head"><span>{demo.title}</span></p>
           <p className="bubble-line">{numberedLine(demo, game.startFen.split(' ')[1] !== 'b').map((san, i) => <span key={i} className={i < demoStep ? 'played' : ''}>{san} </span>)}</p>
           {caption && <p className="bubble-text">{caption}</p>}
@@ -101,7 +121,10 @@ export function ReviewPanel({ onExplain }: { onExplain: () => void }) {
         </> : m ? <>
           <p className="bubble-head"><GradeMark klass={m.klass} /><span className={`tone-${m.klass}`}>{gradeLine(m).replace(/\.$/, '')}</span><b className="eval-chip">{forPlayer(m.evalAfter, m.color === game.human)}</b></p>
           {comment?.text && <div className="bubble-text"><CoachText text={comment.text} history={game.history} /></div>}
-          <button type="button" className="link" onClick={explain} disabled={coach.status === 'thinking' || coach.configured === false}>Explain this move</button>
+          <div className="bubble-actions">
+            {m.color === game.human && (RETRY.includes(m.klass) || m.klass === 'inaccuracy') && <button type="button" className="chip chip--main" onClick={() => { setPlaying(false); startRetry(m.ply) }}>Find a better move</button>}
+            <button type="button" className="chip" onClick={explain} disabled={coach.status === 'thinking' || coach.configured === false}>Explain</button>
+          </div>
         </> : <p className="bubble-head">Starting position. Press play.</p>}
       </div>
     </div>

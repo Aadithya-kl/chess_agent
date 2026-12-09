@@ -1,6 +1,6 @@
 'use client'
 /** Play the coach: the setup, Vega's comment on your last move, the moves, and hint / takeback / resign / new game. */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Color } from 'chess.js'
 import { boardPosition, useGame } from '@/lib/game/store'
 import { gameEnd, hint, LEVELS, resign, startPlay, stopPlay, takeback, usePlay, type Level } from '@/lib/game/play'
@@ -20,6 +20,11 @@ export function PlayPanel({ onReview }: { onReview: () => void }) {
   const over = !!end
   const lastMine = [...game.history.keys()].reverse().map(i => i + 1).find(p => game.history[p - 1].color === game.human)
   const note = lastMine ? play.notes[lastMine] : undefined
+  // After "Try again": the move taken back, until the player plays another one.
+  const [again, setAgain] = useState<{ san: string; at: number } | null>(null)
+  useEffect(() => { if (again && game.history.length > again.at) setAgain(null) }, [game.history.length, again])
+  const retryable = !!note && !play.thinking && !end && !!lastMine && ['inaccuracy', 'mistake', 'blunder'].includes(note.klass)
+  const tryAgain = () => { if (!lastMine) return; const san = game.history[lastMine - 1].san; takeback(); setAgain({ san, at: lastMine - 1 }) }
   const marks = Object.fromEntries(Object.entries(play.notes).map(([p, n]) => [Number(p), n.klass]))
 
   if (!play.active) return <div className="panel-body">
@@ -47,10 +52,14 @@ export function PlayPanel({ onReview }: { onReview: () => void }) {
           <p className={`bubble-head result result--${end.outcome}`}>{end.title}</p>
           <p className="bubble-text">{end.detail}</p>
           {note && <p className="bubble-status">Your last move: {note.head}.</p>}
+        </> : again ? <>
+          <p className="bubble-head">Find a better move than {again.san}.</p>
+          <p className="bubble-text">The position is back as it was. Take your time.</p>
         </> : note ? <>
           <p className="bubble-head"><GradeMark klass={note.klass} /><span>{note.head}</span></p>
           {note.text && <div className="bubble-text"><CoachText text={note.text} history={game.history} /></div>}
           <p className="bubble-status">{status}</p>
+          {retryable && <div className="bubble-actions"><button type="button" className="chip chip--main" onClick={tryAgain}>Try again</button></div>}
         </> : <p className="bubble-head">{status || 'Your move.'}</p>}
       </div>
     </div>

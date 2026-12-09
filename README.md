@@ -23,9 +23,9 @@ It also remembers the player across games.
    - a grade mark on the board, and an arrow for the engine's better move;
    - the evaluation bar and a graph with the key moments.
 
-   It plays by itself. Use the big buttons or the arrow keys to step, and the space bar to pause. At the last move comes Vega's debrief, with the better line played on the board.
+   When it reaches one of your mistakes, Vega stops and asks you to **find a better move** on the board, checks each try with Stockfish, and gives a hint after two tries. It plays by itself. Use the big buttons or the arrow keys to step, and the space bar to pause. At the last move comes Vega's debrief, with the better line played on the board.
 3. **Ask a doubt.** Press **Explain this move**, or **Ask** in the top bar, and type a question about the position on the board ("Why is this bad?", "What if I had played Qe7 here?").
-4. **Play the coach.** Choose **Play** in the top bar, pick your colour and Vega's strength, and play. After each of your moves Vega grades it and says what it was. You can ask for a hint, take a move back, or resign; at the end, **Review this game**.
+4. **Play the coach.** Choose **Play** in the top bar, pick your colour and Vega's strength, and play. After each of your moves Vega grades it and says what it was; after a mistake, **Try again** lets you look for a better move. You can ask for a hint, take a move back, or resign; at the end, **Review this game**.
 
 No account is needed. The speaker button mutes the voice, and the full-screen button enlarges the board.
 

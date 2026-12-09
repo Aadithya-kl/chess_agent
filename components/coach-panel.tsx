@@ -86,11 +86,11 @@ export function CoachPanel() {
     ...(useMemory.getState().games.length >= 2 ? [{ label: 'How am I doing?', ask: 'Looking at my recent games, how am I progressing, and which habit should I fix first?' }] : []),
     { label: 'Walk me through it', ask: 'Walk me through this game: the turning points, in order, and what decided it.' },
     { label: 'What should I train?', ask: 'Based on this game and my earlier ones, what is the one habit I should work on, and how?' },
-  ].slice(0, 4)
+  ].slice(0, 3)
   // What a question is about: the coach's line when one is on the board, else the move shown (or the start / the end).
   const lineNow = demo ? numberedLine(demo, whiteFirst).slice(0, demoStep) : []
   const about = demo
-    ? { ply: demo.basePly, label: lineNow.length ? `the coach's line, after ${lineNow.join(' ')}` : `the coach's line, before ${demo.title.replace(/^Instead of /, '')}` }
+    ? { ply: demo.basePly, label: lineNow.length ? `the coach's line after ${lineNow.join(' ')}` : `the start of the coach's line (${demo.title})` }
     : game.viewPly === 0 ? { ply: 0, label: 'the starting position' }
     : viewed ? { ply: viewed.ply, label: moveLabel(viewed) }
     : { ply: null, label: 'the final position' }
@@ -98,42 +98,31 @@ export function CoachPanel() {
 
   return <div className="coach-panel">
     <div className="coach-feed" ref={feed} role="log" aria-live="polite" aria-label="Conversation with your coach">
-      <div className="coach-top">
-        <p className="coach-form-line" title="What your coach has seen of your play so far"><Icon name="chart" size={13} />{form ?? 'Your coach'}</p>
-        <button type="button" className={`ghost-icon coach-voice${voice.enabled ? ' on' : ''}${voice.speaking ? ' speaking' : ''}`} onClick={() => voice.setEnabled(!voice.enabled)} aria-pressed={voice.enabled} aria-label={voice.enabled ? 'Coach voice on. Turn it off' : 'Coach voice off. Turn it on'} title={voice.enabled ? 'The coach speaks. Click to mute' : 'The coach is muted. Click to let it speak'}><Icon name={voice.enabled ? 'speaker' : 'speaker-off'} size={16} /></button>
-      </div>
-      {messages.length === 0 && !thinking && <p className="coach-intro">Ask about the position on the board, or pick a question below.</p>}
+      {messages.length === 0 && !thinking && <div className="chat-empty">
+        <p>Ask about the position on the board.</p>
+        <div className="chat-suggest">{prompts.map(p => <button key={p.label} type="button" className="chip" disabled={thinking} onClick={() => submit(p.ask)}>{p.label}</button>)}</div>
+      </div>}
       {messages.map(({ m, index }) => m.role === 'user'
-        ? <div key={index} className="coach-msg coach-msg--you">
-            {coach.asked[index] && <button type="button" className="asked-at" onClick={() => { const at = coach.asked[index]; stopDemo(); useGame.getState().setViewPly(at.ply) }} title="Show this position on the board">at {coach.asked[index].label}</button>}
+        ? <div key={index} className="msg msg--you">
+            {coach.asked[index] && <button type="button" className="msg-at" onClick={() => { const at = coach.asked[index]; stopDemo(); useGame.getState().setViewPly(at.ply) }} title="Show this position on the board">{coach.asked[index].label}</button>}
             <p>{m.content?.replace(/^\[Asked at [^\]]*\]\s*/, '')}</p>
           </div>
-        : <div key={index} className="coach-msg coach-msg--coach">
+        : <div key={index} className="msg msg--coach">
             <CoachText text={m.content ?? ''} history={game.history} />
-            {(coach.demos[index] ?? []).map((d, n) => <button key={n} type="button" className="coach-show" onClick={() => showDemo(d)}><Icon name="play" size={12} /><span><b>{d.title}</b> {numberedLine(d, whiteFirst).slice(0, 4).join(' ')}{d.line.length > 4 ? ' …' : ''}</span></button>)}
-            <button type="button" className="text-action" onClick={() => { stopVoice(); void say(m.content ?? '', { force: true }) }}>Read aloud</button>
+            <div className="msg-actions">
+              {(coach.demos[index] ?? []).map((d, n) => <button key={n} type="button" className="chip" onClick={() => showDemo(d)}><Icon name="play" size={11} />Show on board</button>)}
+              <button type="button" className="msg-read" onClick={() => { stopVoice(); void say(m.content ?? '', { force: true }) }} aria-label="Read aloud" title="Read aloud"><Icon name="speaker" size={14} /></button>
+            </div>
           </div>)}
-      {thinking && <div className="coach-msg coach-msg--coach coach-thinking" role="status"><i /><i /><i /><span>{coach.activity ?? 'Thinking'}…</span></div>}
+      {thinking && <div className="msg msg--coach coach-thinking" role="status"><i /><i /><i /><span>{coach.activity ?? 'Thinking'}…</span></div>}
       {sameGame && coach.error && <p className="coach-error" role="alert">{/limit|busy|too many/i.test(coach.error) ? `The free allowance of the AI model is used up for the moment. ${coach.error}` : coach.error}</p>}
     </div>
-    {demo && <div className="coach-demo-bar" role="status">
-      <p><b>On the board · {demo.title}</b>{numberedLine(demo, whiteFirst).map((san, i) => <span key={i} className={i < demoStep ? 'played' : ''}>{san}</span>)}</p>
-      {caption && <p className="coach-caption" aria-live="polite">{caption}</p>}
-      <div>
-        <button type="button" className="ghost-icon" onClick={() => stepDemo(-1)} disabled={demoStep === 0} aria-label="Previous move of the line"><Icon name="chevron-left" size={15} /></button>
-        <button type="button" className="ghost-icon" onClick={() => stepDemo(1)} disabled={demoStep >= demo.line.length} aria-label="Next move of the line"><Icon name="chevron-right" size={15} /></button>
-        <button type="button" className="ghost-icon" onClick={() => showDemo(demo)} aria-label="Play the line again"><Icon name="refresh" size={14} /></button>
-        <button type="button" className="text-action" onClick={stopDemo}>Back to the game</button>
-      </div>
-    </div>}
-    <div className="coach-prompts">
-      {prompts.map(p => <button key={p.label} type="button" className="text-action" disabled={thinking} onClick={() => submit(p.ask)}>{p.label}</button>)}
-      {messages.length > 0 && <button type="button" className="text-action coach-clear" disabled={thinking} onClick={resetCoach}>New chat</button>}
+    <div className="chat-bottom">
+      <div className="chat-about"><span>Asking about <b>{about.label}</b></span>{messages.length > 0 && <button type="button" className="msg-new" disabled={thinking} onClick={resetCoach}>New chat</button>}</div>
+      <form className="chat-input" onSubmit={event => { event.preventDefault(); submit(text) }}>
+        <input value={text} onChange={event => setText(event.target.value)} onFocus={() => holdWalk(true)} onBlur={() => holdWalk(false)} maxLength={LIMITS.question} placeholder={'Type a question, or "what if I had played…?"'} aria-label="Question for your coach" />
+        <button type="submit" disabled={!text.trim() || thinking} aria-label="Ask"><Icon name="send" size={16} /></button>
+      </form>
     </div>
-    <p className="asking">Asking about <b>{about.label}</b></p>
-    <form className="chat-form coach-form" onSubmit={event => { event.preventDefault(); submit(text) }}>
-      <input value={text} onChange={event => setText(event.target.value)} onFocus={() => holdWalk(true)} onBlur={() => holdWalk(false)} maxLength={LIMITS.question} placeholder={viewedLabel ? `Ask about ${viewedLabel}, or "what if I had played…?"` : 'Ask your coach…'} aria-label="Question for your coach" />
-      <button type="submit" className="ghost-icon" disabled={!text.trim() || thinking} aria-label="Ask"><Icon name="send" size={16} /></button>
-    </form>
   </div>
 }
