@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef } from 'react'
 import { gameKey, useGame } from '@/lib/game/store'
-import { CLASS_INFO } from '@/lib/review/review'
+import { CLASS_INFO, type MoveClass } from '@/lib/review/review'
 import { gradeLine } from '@/lib/coach/annotate'
 import { askCoach, coachGameKey, openCoach, useCoach } from '@/lib/coach/agent'
 import { numberedLine, stopDemo, useDemo } from '@/lib/coach/demo'
@@ -119,7 +119,7 @@ export function ReviewPanel({ onExplain }: { onExplain: () => void }) {
 }
 
 /** The moves in pairs, graded once reviewed; the move on the board is highlighted and kept in view. */
-export function MoveList() {
+export function MoveList({ marks }: { marks?: Record<number, MoveClass> } = {}) {
   const game = useGame()
   const graded = game.review.status === 'done' ? game.review.review : null
   const total = game.history.length, at = game.viewPly ?? total
@@ -139,10 +139,10 @@ export function MoveList() {
       <span className="mv-no">{row.number}</span>
       {row.plies.map((ply, i) => {
         if (ply === null) return <span key={i} className="mv mv--empty" />
-        const g = graded?.moves[ply - 1]
-        const shown = g && CLASS_INFO[g.klass].symbol
-        return <button key={i} type="button" className={`mv${at === ply ? ' mv--on' : ''}${g ? ` tone-${g.klass}` : ''}`} onClick={() => go(ply)} title={g ? CLASS_INFO[g.klass].label : undefined}>
-          {game.history[ply - 1].san}{shown ? <sup>{CLASS_INFO[g!.klass].symbol}</sup> : null}
+        const klass = marks ? marks[ply] : graded?.moves[ply - 1]?.klass
+        const shown = klass && CLASS_INFO[klass].symbol
+        return <button key={i} type="button" className={`mv${at === ply ? ' mv--on' : ''}${klass ? ` tone-${klass}` : ''}`} onClick={() => go(ply)} title={klass ? CLASS_INFO[klass].label : undefined}>
+          {game.history[ply - 1].san}{shown ? <sup>{CLASS_INFO[klass!].symbol}</sup> : null}
         </button>
       })}
     </li>)}

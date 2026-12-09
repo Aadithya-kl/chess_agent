@@ -22,6 +22,11 @@ describe('rule-based comments (no model request)', () => {
     expect(ruleComment(review, moves, 8, 'b')).toBe('It allows 5. Nc6+, which attacks the queen on d8 and uncovers the queen on e2: discovered check. 4... Qe7 was better: it attacks the knight on e5.')
   })
 
+  it('uses the reply it is given when the game has no next move yet (playing the coach)', () => {
+    const short = reviewGame(moves.slice(0, 8), evals.slice(0, 9))
+    expect(ruleComment(short, moves.slice(0, 8), 8, 'b', 'Nc6+')).toContain('It allows 5. Nc6+, which attacks the queen on d8')
+  })
+
   it('says what a quiet or capturing move does, from the rules', () => {
     expect(ruleComment(review, moves, 7, 'b')).toBe('It attacks the knight on e4.')
     expect(ruleComment(review, moves, 5, 'b')).toBe('It takes a pawn.')

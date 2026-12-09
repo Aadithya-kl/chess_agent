@@ -47,7 +47,7 @@ function whatItDoes(fen: string, san: string): string {
  * An instant comment for a move: one or two sentences, every fact from the review or the rules.
  * `whose` says "you" for the player's moves and "the opponent" otherwise.
  */
-export function ruleComment(review: Review, moves: Move[], ply: number, human: Color): string {
+export function ruleComment(review: Review, moves: Move[], ply: number, human: Color, replySan?: string): string {
   const m = review.moves[ply - 1], move = moves[ply - 1]
   if (!m || !move) return ''
   const mine = m.color === human
@@ -62,7 +62,7 @@ export function ruleComment(review: Review, moves: Move[], ply: number, human: C
   else if (does && !/^takes /.test(does)) parts.push(`It ${does}.`)
   if (m.loss > 5) {
     // What went wrong: the engine's reply, and what was better.
-    const reply = review.moves[ply]?.bestSan
+    const reply = replySan ?? review.moves[ply]?.bestSan
     const punished = reply ? whatItDoes(move.after, reply) : ''
     if (reply && punished) parts.push(`It allows ${numbered(ply + 1, m.color === 'w' ? 'b' : 'w', reply)}, which ${punished}.`)
     else if (m.patterns.includes('allowed-mate')) parts.push(mine ? 'It walks into a forced mate.' : 'It walks into a forced mate for you to find.')
